@@ -1,6 +1,7 @@
 """Exercise the actual VSIX publisher with a loopback-only authentication stub."""
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -26,6 +27,9 @@ def check_publisher(tool):
                 [tool, "publish", "-marketplaceUrl", f"http://127.0.0.1:{server.server_port}/",
                  "-personalAccessToken", "local-test-only", "-payload", str(package),
                  "-publishManifest", ".github/marketplace.json"],
+                # The VSS client rejects HTTP before sending even a dummy token.
+                # Scope the opt-in to this child and its fixed loopback URL only.
+                env={**os.environ, "VSS_ALLOW_UNSAFE_BASICAUTH": "true"},
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60, check=False,
             )
         finally:
@@ -35,9 +39,9 @@ def check_publisher(tool):
     # A missing assembly also causes an authentication error, before any HTTP request.
     if (not server.connection_attempted or result.returncode != 31
             or b"VsixPub0031" not in result.stdout):
-        print(result.stdout.decode(errors="replace"))
+        detail = " ".join(result.stdout.decode(errors="replace").split())[:600]
         raise SystemExit(f"::error::Publisher authentication probe failed (HTTP request observed: "
-                         f"{server.connection_attempted}, exit code: {result.returncode})")
+                         f"{server.connection_attempted}, exit code: {result.returncode}): {detail}")
     print("VsixPublisher reached the local authentication endpoint and handled the rejection.")
 
 
