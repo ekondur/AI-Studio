@@ -31,6 +31,7 @@ internal static class SourceContextCollectorTests
         await Check("Security: cancellation and timeout", SecurityCancellation);
         Console.WriteLine("All 16 source context regression tests passed.");
         await TestGenerationContextCollectorTests.RunAsync();
+        await PromptTests.RunAsync();
     }
 
     private static async Task Check(string name, Func<Task> test)

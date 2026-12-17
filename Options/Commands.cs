@@ -13,30 +13,76 @@ namespace AI_Studio
 
     public class Commands : BaseOptionModel<Commands>
     {
+        [Category("Project Context")]
+        [DisplayName("Use C# Project Context")]
+        [Description("Send project conventions, containing declarations and dependency source to the provider for Code It, Refactor and Explain. Includes unsaved code. Off by default.")]
+        [DefaultValue(false)]
+        public bool UseProjectContext { get; set; }
+
+        [Category("Languages")]
+        [DisplayName("Response Language")]
+        [Description("Language for prose and chat. Leave empty to follow the user.")]
+        public string ResponseLanguage { get; set; }
+
+        [Category("Languages")]
+        [DisplayName("Code Comments Language")]
+        [Description("Language for inline comments. Leave empty to follow the source.")]
+        public string CommentLanguage { get; set; }
+
+        [Category("Languages")]
+        [DisplayName("Documentation Language")]
+        [Description("Language for API documentation. Leave empty to follow the source.")]
+        public string DocumentationLanguage { get; set; }
+
+        [Category("Style")]
+        [DisplayName("Explanation Detail")]
+        [DefaultValue(ExplanationDetail.Standard)]
+        public ExplanationDetail Detail { get; set; } = ExplanationDetail.Standard;
+
+        [Category("Style")]
+        [DisplayName("Comment Density")]
+        [DefaultValue(CommentDensity.Standard)]
+        public CommentDensity Density { get; set; } = CommentDensity.Standard;
+
+        [Category("Style")]
+        [DisplayName("Refactoring Level")]
+        [DefaultValue(RefactoringLevel.Conservative)]
+        public RefactoringLevel Refactoring { get; set; } = RefactoringLevel.Conservative;
+
+        internal PromptPreferences GetPreferences() => new PromptPreferences
+        {
+            ResponseLanguage = ResponseLanguage,
+            CommentLanguage = CommentLanguage,
+            DocumentationLanguage = DocumentationLanguage,
+            Detail = Detail,
+            Density = Density,
+            Refactoring = Refactoring
+        };
+
         [Category("Commands")]
         [DisplayName("Add Summary")]
-        [Description("Add some suggestions here for Chat GPT to customize 'Add Summary' command.")]
+        [Description("Additional instructions for the 'Add Summary' command.")]
         public string AddSummary { get; set; }
 
         [Category("Commands")]
         [DisplayName("Add Comments")]
-        [Description("Add some suggestions here for Chat GPT to customize 'Add Comments' command.")]
+        [Description("Additional instructions for the 'Add Comments' command.")]
         public string AddComments { get; set; }
 
         [Category("Commands")]
         [DisplayName("Refactor")]
-        [Description("Add some suggestions here for Chat GPT to customize 'Refactor' command.")]
+        [Description("Additional instructions for the 'Refactor' command.")]
         public string Refactor { get; set; }
 
         [Category("Commands")]
         [DisplayName("Explain")]
-        [Description("Add some suggestions here for Chat GPT to customize 'Explain' command.")]
+        [Description("Additional instructions for the 'Explain' command.")]
         public string Explain { get; set; }
 
         [Category("Commands")]
         [DisplayName("Code It")]
-        [Description("Add some suggestions here for Chat GPT to customize 'Code It' command.")]
-        public string CodeIt { get; set; } = "No explanation";
+        [Description("Additional instructions for the 'Code It' command.")]
+        public string CodeIt { get; set; }
 
         [Category("Commands")]
         [DisplayName("Security Check")]

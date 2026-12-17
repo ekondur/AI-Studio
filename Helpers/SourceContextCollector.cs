@@ -47,7 +47,8 @@ namespace AI_Studio.Helpers
             _maxCallerDepth = maxCallerDepth;
         }
 
-        internal async Task<string> CollectAsync(Document document, TextSpan selection, CancellationToken cancellationToken)
+        internal async Task<string> CollectAsync(Document document, TextSpan selection, CancellationToken cancellationToken,
+            bool generalContext = false)
         {
             if (document == null || document.Project.Language != LanguageNames.CSharp)
                 throw new InvalidOperationException("Solution dependency analysis requires a C# solution document.");
@@ -162,7 +163,8 @@ namespace AI_Studio.Helpers
 
             var result = new StringBuilder(_securityAnalysis
                 ? "\n\n## Static security analysis context\n" : _testGeneration
-                ? "\n\n## Production source context for test generation\n" : "\n\n## Static performance analysis context\n");
+                ? "\n\n## Production source context for test generation\n" : generalContext
+                ? "\n\n## Related source declarations\n" : "\n\n## Static performance analysis context\n");
             result.AppendLine("Selected location: " + document.Project.Name + "/" + document.Name
                 + " (character span " + selection.Start + ".." + selection.End + ")");
             result.AppendLine($"Collected {_declarations} source declarations. Limits: depth {_maxDepth}, {_maxDeclarations} declarations, {_maxCharacters} source-context characters, {_timeout.TotalSeconds:0} seconds.");

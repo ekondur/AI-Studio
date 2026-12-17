@@ -1,19 +1,14 @@
 ﻿namespace AI_Studio
 {
+    using System.Collections.Generic;
+    using System.Threading.Tasks;
+
     [Command(PackageIds.AddComments)]
     internal sealed class AddComments : AIBaseCommand<AddComments>
     {
-        protected override async Task ExecuteAsync(OleMenuCmdEventArgs e)
-        {
-            SystemMessage = "Refactor this code just adding comments. Return only refactored code, not explanations.";
-            ResponseBehavior = ResponseBehavior.Replace;
+        protected override PromptKind Kind => PromptKind.AddComments;
 
-            var opts = await Commands.GetLiveInstanceAsync();
-
-            UserInput = opts.AddComments;
-            _stripResponseMarkdownCode = true;
-
-            await base.ExecuteAsync(e);
-        }
+        protected override Task<string> GetCustomizationAsync(Commands options, List<string> fallback) =>
+            Task.FromResult(options.AddComments);
     }
 }

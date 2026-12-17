@@ -2,6 +2,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.AI;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell.Interop;
@@ -10,21 +11,15 @@ using Microsoft.VisualStudio.Threading;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace AI_Studio
 {
-    internal class AIBaseCommand<T> : BaseCommand<T> where T : class, new()
+    internal abstract class AIBaseCommand<T> : BaseCommand<T> where T : class, new()
     {
-        public string SystemMessage { get; set; }
-        public string UserInput { get; set; }
-        public List<string> AssistantInputs  { get; set; } = new List<string>();
-        public ResponseBehavior ResponseBehavior { get; set; }
-
-        protected bool _addContentTypePrefix = false;
-        protected bool _stripResponseMarkdownCode = false;
+        protected abstract PromptKind Kind { get; }
+        protected abstract Task<string> GetCustomizationAsync(Commands options, List<string> fallback);
 
         protected virtual Task<string> BuildAdditionalContextAsync(ITextSnapshot snapshot, SnapshotSpan selection,
             CancellationToken cancellationToken) => Task.FromResult<string>(null);
@@ -32,6 +27,7 @@ namespace AI_Studio
         protected override async Task ExecuteAsync(OleMenuCmdEventArgs e)
         {
             var generalOptions = await General.GetLiveInstanceAsync();
+            var options = await Commands.GetLiveInstanceAsync();
 
             if (ChatClientFactory.RequiresApiKey(generalOptions.Provider) && string.IsNullOrEmpty(generalOptions.ApiKey))
             {
@@ -43,6 +39,8 @@ namespace AI_Studio
                 return;
             }
 
+            var fallback = new List<string>();
+            var customization = await GetCustomizationAsync(options, fallback);
             await VS.StatusBar.StartAnimationAsync(StatusAnimation.General);
             await VS.StatusBar.ShowMessageAsync("AI Studio: Working on it...");
 
@@ -107,10 +105,24 @@ namespace AI_Studio
                 selection = new SnapshotSpan(caretPoint, caretPoint);
             }
 
+            var behavior = CommandPrompts.Behavior(Kind);
+            // An editor action can target only one contiguous span.
+            if (behavior != ResponseBehavior.Message && docView.TextView.Selection.SelectedSpans.Count > 1)
+            {
+                await EndStatusOnceAsync();
+                await VS.MessageBox.ShowAsync("Select a single continuous block of code.", buttons: OLEMSGBUTTON.OLEMSGBUTTON_OK);
+                return;
+            }
             var text = docView.TextView.Selection.StreamSelectionSpan.GetText();
             var contentTypeName = docView.TextView.TextDataModel.ContentType.DisplayName;
-            var pendingChange = ResponseBehavior == ResponseBehavior.Message ? null
-                : new PendingEditorChange(docView, selection, ResponseBehavior, generalOptions.FormatChangedText);
+            var pendingChange = behavior == ResponseBehavior.Message ? null
+                : new PendingEditorChange(docView, selection, behavior, generalOptions.FormatChangedText);
+            var includeProject = options.UseProjectContext &&
+                (Kind == PromptKind.CodeIt || Kind == PromptKind.Refactor || Kind == PromptKind.Explain);
+            var isCSharp = docView.TextView.TextDataModel.ContentType.IsOfType("CSharp") || contentTypeName == "C#";
+            var document = (includeProject || pendingChange != null) && isCSharp
+                ? selection.Snapshot.GetOpenDocumentInCurrentContextWithChanges() : null;
+            var span = new TextSpan(selection.Start.Position, selection.Length);
 
             if (string.IsNullOrEmpty(text))
             {
@@ -119,15 +131,8 @@ namespace AI_Studio
                 return;
             }
 
-            var messages = new List<ChatMessage>
-            {
-                new(ChatRole.System, SystemMessage),
-                new(ChatRole.User, _addContentTypePrefix ? $"{contentTypeName}\n{text}" : text)
-            };
-            if (!string.IsNullOrEmpty(UserInput))
-                messages.Add(new(ChatRole.User, UserInput));
-            foreach (var input in AssistantInputs)
-                messages.Add(new(ChatRole.User, input));
+            var messages = PromptBuilder.Initial(Kind, options.GetPreferences(), contentTypeName,
+                text, customization, fallback);
 
             using IChatClient client = ChatClientFactory.Create(generalOptions);
 
@@ -136,14 +141,20 @@ namespace AI_Studio
             var cts = RequestCancellationManager.Begin();
             try
             {
-                var context = await BuildAdditionalContextAsync(selection.Snapshot, selection, cts.Token);
-                cts.Token.ThrowIfCancellationRequested();
-                if (!string.IsNullOrEmpty(context))
+                string context;
+                if (includeProject)
                 {
-                    // BeginStreamingAsync retains these message instances for follow-up questions.
-                    messages[1].Contents.Add(new TextContent(context));
+                    await TaskScheduler.Default;
+                    context = await ProjectContext.CollectAsync(document, span, cts.Token);
                 }
+                else
+                {
+                    context = await BuildAdditionalContextAsync(selection.Snapshot, selection, cts.Token);
+                }
+                cts.Token.ThrowIfCancellationRequested();
                 await TaskScheduler.Default;
+                // The tool window retains this message for follow-up questions.
+                PromptBuilder.AppendContext(messages[1], context);
                 var responseBuilder = new StringBuilder();
                 var wasCancelled = false;
 
@@ -169,7 +180,19 @@ namespace AI_Studio
                 wasCancelled |= cts.IsCancellationRequested;
                 var response = responseBuilder.ToString();
                 if (!wasCancelled && pendingChange != null && !string.IsNullOrWhiteSpace(response))
-                    pendingChange.Response = _stripResponseMarkdownCode ? StripResponseMarkdownCode(response) : response;
+                {
+                    var code = EditorResponse.Extract(response);
+                    if (code != null && behavior == ResponseBehavior.Replace && text.EndsWith("\n", StringComparison.Ordinal)
+                        && !code.EndsWith("\n", StringComparison.Ordinal))
+                        code += "\n";
+                    if (code != null && isCSharp && !EditorResponse.ValidCSharp(Kind, selection.Snapshot.GetText(),
+                        span, code, document?.Project.ParseOptions as CSharpParseOptions, cts.Token))
+                        code = null;
+                    cts.Token.ThrowIfCancellationRequested();
+                    pendingChange.Response = code;
+                    if (code == null)
+                        response += "\n\n**Editor action unavailable.** Review the response for mixed Markdown, syntax errors or unintended code changes.";
+                }
                 if (wasCancelled)
                     response = response.Length > 0 ? response + "\n\n_(stopped)_" : "_(stopped)_";
                 await ShowResponseInToolWindowAsync(response, conversationGeneration: toolWindowGeneration);
@@ -198,13 +221,6 @@ namespace AI_Studio
                 await EndStatusOnceAsync();
             }
 
-        }
-
-        private static readonly Regex _markdownCodeRegex = new Regex(@"```.*\r?\n?", RegexOptions.Compiled);
-
-        private string StripResponseMarkdownCode(string response)
-        {
-            return _markdownCodeRegex.Replace(response, "");
         }
 
         private bool TryExpandSelectionToMethod(ITextSnapshot snapshot, int caretPosition, out SnapshotSpan methodSpan)
