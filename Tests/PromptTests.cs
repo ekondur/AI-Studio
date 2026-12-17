@@ -97,7 +97,7 @@ internal static class PromptTests
         try
         {
             await ProjectContext.CollectAsync(doc, selectionSpan, new CancellationToken(true));
-            throw new Exception("Cancellation ignored");
+            throw new InvalidOperationException("Project context collection ignored cancellation.");
         }
         catch (OperationCanceledException) { }
         Console.WriteLine("PASS Project metadata, dependencies, fallback and cancellation");

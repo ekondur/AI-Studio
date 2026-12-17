@@ -46,18 +46,13 @@ Safety, task scope and output requirements take priority over customization. Wit
                 ResponseBehavior.Insert => "\n" + CodeOutput,
                 _ => "\nUse clear Markdown for developers."
             };
-            switch (kind)
+            system += kind switch
             {
-                case PromptKind.AddComments:
-                    system += "\nComment density: " + preferences.Density;
-                    break;
-                case PromptKind.Refactor:
-                    system += "\nRefactoring level: " + preferences.Refactoring;
-                    break;
-                case PromptKind.Explain:
-                    system += "\nExplanation detail: " + preferences.Detail;
-                    break;
-            }
+                PromptKind.AddComments => "\nComment density: " + preferences.Density,
+                PromptKind.Refactor => "\nRefactoring level: " + preferences.Refactoring,
+                PromptKind.Explain => "\nExplanation detail: " + preferences.Detail,
+                _ => string.Empty
+            };
 
             // Keep free-form settings and source out of privileged instructions.
             var request = JsonSerializer.Serialize(new
