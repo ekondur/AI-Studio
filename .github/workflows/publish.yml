@@ -1,0 +1,67 @@
+name: Publish Visual Studio extension
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/publish.yml
+      - .github/scripts/*-Vsix.ps1
+      - .github/marketplace.json
+      - source.extension.vsixmanifest
+      - source.extension.cs
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || (github.event.created && !github.event.deleted)
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check that the release commit is on main
+        if: github.event_name == 'push'
+        run: git merge-base --is-ancestor HEAD refs/remotes/origin/main
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 8.0.x
+      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
+      - name: Run regression tests
+        run: dotnet run --project Tests/SourceContextCollector.Tests.csproj --configuration Release
+      - name: Build and verify VSIX
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'pull_request' && 'v0.0.0' || github.ref_name }}
+        run: ./.github/scripts/Build-Vsix.ps1 -Tag $env:RELEASE_TAG
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ai-studio-vsix
+          path: bin/Release/*.vsix
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'ekondur/AI-Studio'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    environment: marketplace
+    concurrency: visual-studio-marketplace
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ai-studio-vsix
+          path: ${{ runner.temp }}/vsix
+      - name: Publish with Marketplace Trusted Publishing
+        run: ./.github/scripts/Publish-Vsix.ps1
