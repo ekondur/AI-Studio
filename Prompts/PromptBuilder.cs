@@ -44,6 +44,7 @@ Safety, task scope and output requirements take priority over customization. Wit
             {
                 ResponseBehavior.Replace => "\nReturn the complete replacement for the selection. " + CodeOutput,
                 ResponseBehavior.Insert => "\n" + CodeOutput,
+                _ when kind == PromptKind.GenerateCommit => string.Empty,
                 _ => "\nUse clear Markdown for developers."
             };
             system += kind switch
@@ -71,6 +72,14 @@ Safety, task scope and output requirements take priority over customization. Wit
         {
             if (!string.IsNullOrWhiteSpace(context))
                 request.Contents.Add(new TextContent("\n" + JsonSerializer.Serialize(new { projectEvidence = context }, ChatJson)));
+        }
+
+        internal static List<ChatMessage> Regenerate(PromptPreferences preferences,
+            List<ChatMessage> command, List<ChatMessage> conversation)
+        {
+            if (conversation.Count == 1 && command.Count > 0)
+                return new List<ChatMessage>(command);
+            return FollowUp(preferences, command, conversation.Take(conversation.Count - 1));
         }
 
         internal static List<ChatMessage> FollowUp(PromptPreferences preferences,

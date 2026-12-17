@@ -148,9 +148,33 @@ Editor actions accept raw code or a single complete fenced block. Mixed or incom
 | Security Check | Inspect code and, for loaded C# projects, dependencies and upstream callers. | Shows security findings with evidence, confidence, existing mitigations and suggested fixes. |
 | Analyze Performance | Review selected C# code and its solution dependencies for potential runtime bottlenecks. | Shows evidence, confidence, suggested fixes, and analysis coverage in Chat. |
 | Add Unit Tests | Generate unit tests tailored to the selected method. | Creates a new test class or method snippet. |
+| Generate Commit Message | Draft a Conventional Commit from a Git diff. | Copy the draft from Chat. |
+| Generate PR Description | Summarize changes against a base branch. | Title, summary, risks and suggested checks. |
+| Review Git Changes | Inspect a repository diff. | Prioritized findings and suggested fixes. |
+| Review Selection | Inspect selected code or select the whole file. | Evidence, impact and regression tests. |
+| AI Studio: Explain Build Error | Right-click one source diagnostic in Error List. | Causes, alternatives and verification steps. |
+| AI Studio: Fix Build Error | Right-click one source diagnostic in Error List. | Preview a replacement at the reported location. |
 | New Chat | Start a clean conversation without selecting code. | Opens the AI Studio response window with an empty chat. |
 
 ## Feature Walkthrough
+
+### Git drafts and review
+
+Open a saved file in the repository and right-click in the editor. Choose **AI Studio** and a Git command. Git must be available on PATH. Choose a scope and click **Load diff**.
+
+- **Staged changes** compares the index with HEAD. This is the commit draft default.
+- **Tracked changes vs HEAD** includes staged and unstaged changes to tracked files. This is the review default.
+- **Branch changes vs merge base** compares the current commit with its common ancestor with the specified base. PR drafts default to `origin/main`. Fetch the base first if needed.
+
+The diff covers the repository, including removed lines. Unsaved buffers and untracked files are excluded. Inspect the preview for sensitive data before sending it to the displayed provider. AI Studio refuses empty diffs and diffs over 48,000 characters. No Git changes, commits or pull requests are made by these commands.
+
+### Build diagnostics
+
+Select one entry with a source file and line in **View → Error List**. Right-click to explain or fix it. AI Studio opens the location and sends the diagnostic and containing C# method, falling back to the line. Rebuild first if the diagnostic is stale. Inspect the proposed diff before applying and rebuild to verify the fix. The optional **Use C# Project Context** setting also applies to diagnostics and Review Selection.
+
+### Regenerate
+
+Choose **Regenerate** under the latest response to retry using the captured context and currently configured provider. The previous answer is replaced on success. Cancelling preserves it. Editor actions are checked again against the original snapshot. Start a fresh command to use updated source. Once an edit has been applied its original answer cannot be regenerated.
 
 ### Code It
 

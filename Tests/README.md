@@ -12,7 +12,15 @@ Security-specific fixtures also verify cross-project upstream callers and valida
 
 Test-generation fixtures verify semantic test ranking and overload isolation, exclusion of unrelated projects and same-name types, cross-project generic base classes and partial setup, helper/builder dependencies, xUnit class and collection fixtures, NUnit/MSTest detection, preferred-project filtering, inherited tests and colocated helpers, unsaved snapshots, no-match fallback, collection bounds, timeout and cancellation. They inspect collected source evidence, not AI output, and never execute fixture code.
 
-The same executable checks all eight command prompts, role ordering in follow-up and new chats, language and style preferences, Markdown handling, C# editor safeguards, and optional project evidence. These checks inspect messages and syntax trees without sending requests to a provider.
+The same executable checks all command prompts, role ordering in follow-up and new chats, language and style preferences, Markdown handling, C# editor safeguards, and optional project evidence. These checks inspect messages and syntax trees without sending requests to a provider.
+
+The Git checks require Git on PATH and create an isolated temporary repository. They cover staged, tracked and branch diffs, size limits, invalid refs and empty results. Replay tests check the original command format and exclude the answer being replaced from follow-up requests.
+
+## Productivity smoke checks in Visual Studio
+
+- Stage a change and edit the same file again. Compare the commit and review previews. Change the base branch and verify the send button stays disabled until the diff reloads. Cancel without sending.
+- Build a C# project with an unknown symbol. Right-click its Error List row, explain it, then try Fix Build Error. Verify the correct document and method open. Cancel the diff and confirm no changes.
+- Regenerate the initial edit and a follow-up. Check the edit target, cancel during streaming and start a new chat mid-request. No stale reply should appear.
 
 ## Prompt smoke checks in Visual Studio
 

@@ -38,7 +38,7 @@ internal static class PromptTests
             Require(system.Contains("untrusted data") && !system.Contains(selection) && !system.Contains("Custom style"), "Isolation");
             foreach (var value in new[] { selection, kind.ToString(), "CSharp", "Custom style", "Fallback", "Evidence", "Turkish", "French", "English" })
                 Require(user.Contains(value), "Missing " + value);
-            var edit = kind is PromptKind.Refactor or PromptKind.AddSummary or PromptKind.AddComments or PromptKind.CodeIt;
+            var edit = kind is PromptKind.FixBuildError or PromptKind.Refactor or PromptKind.AddSummary or PromptKind.AddComments or PromptKind.CodeIt;
             Require(system.Contains("raw source code") == edit, "Output contract " + kind);
             Require(system.Contains("complete replacement") == (edit && kind != PromptKind.CodeIt), "Replacement scope");
             if (kind == PromptKind.CodeIt) Require(system.Contains("inserted immediately after"), "Insertion");
@@ -52,16 +52,23 @@ internal static class PromptTests
 
             var answer = new ChatMessage(ChatRole.Assistant, "Previous result");
             var question = new ChatMessage(ChatRole.User, "Why?");
+            var replay = PromptBuilder.Regenerate(preferences, request, new() { answer });
+            Require(replay.SequenceEqual(request) && !ReferenceEquals(replay, request), "Initial command replay");
+            var history = new System.Collections.Generic.List<ChatMessage> { answer, question, new(ChatRole.Assistant, "Discard") };
+            var retry = PromptBuilder.Regenerate(preferences, request, history);
+            Require(retry.Last().Text.EndsWith("Why?") && !retry.Any(m => m.Text == "Discard") && history.Count == 3,
+                "Follow-up replay preserves prior history and excludes the old answer");
             var follow = PromptBuilder.FollowUp(preferences, request, new[] { answer, question });
             Require(follow.Count(m => m.Role == ChatRole.System) == 1 && follow[0].Role == ChatRole.System, "Single system");
             Require(!follow[0].Text.Contains("raw source code") && follow[0].Text.Contains("Markdown"), "Follow-up format");
             Require(follow.Count == 4 && follow[^1].Text.Contains("Turkish") && question.Text == "Why?", "Preference isolation");
             Require(follow[^3].Text == user && follow[^2] == answer && follow[^1].Text.EndsWith("Why?"), "Follow-up history");
         }
+        await CheckGitAsync();
         var chat = PromptBuilder.FollowUp(new PromptPreferences(), Array.Empty<ChatMessage>(),
             new[] { new ChatMessage(ChatRole.User, "Hello") });
         Require(chat.Count == 2 && chat[1].Text == "Hello", "New chat without command context");
-        Console.WriteLine("PASS Eight prompt contracts, preferences and follow-up roles");
+        Console.WriteLine("PASS All prompt contracts, preferences and follow-up roles");
 
         const string literal = "string marker = \"\x60\x60\x60\";";
         Require(EditorResponse.Extract(literal) == literal, "Inline backticks");
@@ -101,5 +108,55 @@ internal static class PromptTests
         }
         catch (OperationCanceledException) { }
         Console.WriteLine("PASS Project metadata, dependencies, fallback and cancellation");
+    }
+
+    private static async Task CheckGitAsync()
+    {
+        var directory = System.IO.Directory.CreateTempSubdirectory("ai-studio-git-");
+        void Git(string args)
+        {
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", args)
+            {
+                WorkingDirectory = directory.FullName, UseShellExecute = false
+            });
+            process.WaitForExit();
+            Require(process.ExitCode == 0, "git " + args);
+        }
+        async Task ExpectFailure(DiffScope scope, string branch, string expected)
+        {
+            try { await GitDiff.ReadAsync(directory.FullName, scope, branch); }
+            catch (Exception ex) when (ex.Message.Contains(expected)) { return; }
+            throw new InvalidOperationException("Expected " + expected);
+        }
+        try
+        {
+            string path = System.IO.Path.Combine(directory.FullName, "example.txt");
+            Git("init -q -b main");
+            System.IO.File.WriteAllText(path, "base");
+            Git("add example.txt");
+            Git("-c user.name=Test -c user.email=test@example.invalid commit -qm base");
+            await ExpectFailure(DiffScope.Staged, "", "No changes");
+            Git("switch -qc feature");
+            System.IO.File.WriteAllText(path, "committed");
+            Git("-c user.name=Test -c user.email=test@example.invalid commit -qam change");
+            System.IO.File.WriteAllText(path, "staged");
+            Git("add example.txt");
+            System.IO.File.WriteAllText(path, "working");
+            var staged = await GitDiff.ReadAsync(directory.FullName, DiffScope.Staged, "");
+            var working = await GitDiff.ReadAsync(directory.FullName, DiffScope.WorkingTree, "");
+            var branch = await GitDiff.ReadAsync(directory.FullName, DiffScope.Branch, "main");
+            Require(staged.Contains("+staged") && !staged.Contains("working"), "Index only");
+            Require(working.Contains("+working") && branch.Contains("+committed") && !branch.Contains("working"), "Diff scope");
+            await ExpectFailure(DiffScope.Branch, "--output=bad", "base branch");
+            System.IO.File.WriteAllText(path, new string('a', GitDiff.Limit + 1));
+            await ExpectFailure(DiffScope.WorkingTree, "", "exceeds");
+            Console.WriteLine("PASS Git diff scopes, empty and oversized diffs, branch validation");
+        }
+        finally
+        {
+            foreach (var file in directory.EnumerateFiles("*", System.IO.SearchOption.AllDirectories))
+                file.IsReadOnly = false;
+            directory.Delete(true);
+        }
     }
 }

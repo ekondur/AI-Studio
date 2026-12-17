@@ -209,7 +209,9 @@ namespace AI_Studio
             _streamingCts?.Cancel();
         }
 
-        private async Task HandleSendAsync()
+        private Task HandleSendAsync() => SendAsync(false);
+
+        private async Task SendAsync(bool regenerate)
         {
             if (_isSending)
                 return;
@@ -217,18 +219,21 @@ namespace AI_Studio
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
 
             var userMessage = PromptInput.Text.Trim();
-            if (string.IsNullOrWhiteSpace(userMessage))
+            if (regenerate && (_commandStreaming || _conversation.LastOrDefault()?.Role != ChatRole.Assistant))
+                return;
+            if (!regenerate && string.IsNullOrWhiteSpace(userMessage))
                 return;
 
             var requestGeneration = _conversationGeneration;
             var requestCts = new CancellationTokenSource();
             _isSending = true;
             _streamingCts = requestCts;
-            PromptInput.Text = string.Empty;
+            if (!regenerate) PromptInput.Text = string.Empty;
             PromptInput.IsEnabled = false;
             SetStopButtonMode();
 
-            _conversation.Add(new ChatMessage(ChatRole.User, userMessage));
+            if (!regenerate)
+                _conversation.Add(new ChatMessage(ChatRole.User, userMessage));
             _showLoadingBubble = true;
             _streamingBubble = null;
             RebuildPanel();
@@ -252,7 +257,9 @@ namespace AI_Studio
 
                 var options = await Commands.GetLiveInstanceAsync();
                 requestCts.Token.ThrowIfCancellationRequested();
-                var requestMessages = PromptBuilder.FollowUp(options.GetPreferences(), _commandContext, _conversation);
+                var requestMessages = regenerate
+                    ? PromptBuilder.Regenerate(options.GetPreferences(), _commandContext, _conversation)
+                    : PromptBuilder.FollowUp(options.GetPreferences(), _commandContext, _conversation);
 
                 try
                 {
@@ -277,12 +284,34 @@ namespace AI_Studio
                     ? (wasCancelled ? "_(stopped)_" : "(No response returned.)")
                     : (wasCancelled ? responseBuilder.ToString() + "\n\n_(stopped)_" : responseBuilder.ToString());
 
-                _conversation.Add(new ChatMessage(ChatRole.Assistant, assistantMessage));
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                if (requestGeneration != _conversationGeneration) return;
+                if (regenerate)
+                {
+                    if (wasCancelled || requestCts.IsCancellationRequested || string.IsNullOrWhiteSpace(responseBuilder.ToString()))
+                        return;
+                    var initial = ReferenceEquals(_conversation.Last(), _commandResponse);
+                    var change = initial ? _pendingChange : null;
+                    if (change != null)
+                    {
+                        var code = await System.Threading.Tasks.Task.Run(() => change.Validate(assistantMessage, requestCts.Token));
+                        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                        if (requestGeneration != _conversationGeneration || requestCts.IsCancellationRequested) return;
+                        change.Response = code;
+                        if (code == null) assistantMessage += "\n\n**Editor action unavailable.** Check the generated code.";
+                    }
+                    var replacement = new ChatMessage(ChatRole.Assistant, assistantMessage);
+                    _conversation[_conversation.Count - 1] = replacement;
+                    if (initial) _commandResponse = replacement;
+                }
+                else
+                    _conversation.Add(new ChatMessage(ChatRole.Assistant, assistantMessage));
                 _streamingBubble = null;
                 _showLoadingBubble = false;
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
                 RebuildPanel();
             }
+            catch (OperationCanceledException) when (requestCts.IsCancellationRequested) { }
             catch (Exception ex)
             {
                 if (requestGeneration == _conversationGeneration)
@@ -299,7 +328,7 @@ namespace AI_Studio
 
                     if (requestGeneration == _conversationGeneration)
                     {
-                        SetViewState(_conversation.Count > 0 ? ViewState.Content : ViewState.Empty);
+                        RebuildPanel();
                         PromptInput.IsEnabled = true;
                         SetSendButtonMode();
                         PromptInput.Focus();
@@ -380,7 +409,7 @@ namespace AI_Studio
                     var applyButton = new Button
                     {
                         Content = change.IsApplied ? "Applied" : change.ActionLabel,
-                        IsEnabled = !change.IsApplied,
+                        IsEnabled = !change.IsApplied && !_isSending,
                         HorizontalAlignment = HorizontalAlignment.Left,
                         Margin = new Thickness(0, 8, 0, 0),
                         Padding = new Thickness(10, 4, 10, 4),
@@ -400,6 +429,20 @@ namespace AI_Studio
                         });
                     };
                     ((StackPanel)bubble.Child).Children.Add(applyButton);
+                }
+                if (!_isSending && !_commandStreaming && msg.Role == ChatRole.Assistant &&
+                    ReferenceEquals(msg, _conversation.Last()) &&
+                    (!ReferenceEquals(msg, _commandResponse) || (_pendingChange?.IsApplied != true &&
+                        !msg.Text.StartsWith("Request failed:", StringComparison.Ordinal) && msg.Text != "_(stopped)_")))
+                {
+                    var retry = new Button
+                    {
+                        Content = "Regenerate", HorizontalAlignment = HorizontalAlignment.Left,
+                        Margin = new Thickness(0, 6, 0, 0), Padding = new Thickness(10, 4, 10, 4),
+                        ToolTip = "Replace this answer using the original context and current provider."
+                    };
+                    retry.Click += (sender, args) => _ = ThreadHelper.JoinableTaskFactory.RunAsync(() => SendAsync(true));
+                    ((StackPanel)bubble.Child).Children.Add(retry);
                 }
                 ConversationPanel.Children.Add(bubble);
             }

@@ -13,9 +13,14 @@ namespace AI_Studio
 
     public class Commands : BaseOptionModel<Commands>
     {
+        [Category("Commands")]
+        [DisplayName("Developer Productivity")]
+        [Description("Additional preferences for Git drafts, reviews and build diagnostics.")]
+        public string Productivity { get; set; }
+
         [Category("Project Context")]
         [DisplayName("Use C# Project Context")]
-        [Description("Send project conventions, containing declarations and dependency source to the provider for Code It, Refactor and Explain. Includes unsaved code. Off by default.")]
+        [Description("Send project conventions, containing declarations and dependency source to the provider for Code It, Refactor, Explain, Review Selection and build diagnostics. Includes unsaved code. Off by default.")]
         [DefaultValue(false)]
         public bool UseProjectContext { get; set; }
 
