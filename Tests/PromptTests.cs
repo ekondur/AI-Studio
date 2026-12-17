@@ -110,22 +110,36 @@ internal static class PromptTests
         Console.WriteLine("PASS Project metadata, dependencies, fallback and cancellation");
     }
 
+    private enum FixtureStep { Init, Stage, BaseCommit, Branch, FeatureCommit }
+
     private static async Task CheckGitAsync()
     {
         var directory = System.IO.Directory.CreateTempSubdirectory("ai-studio-git-");
-        void Git(params string[] args)
+        void Git(FixtureStep step)
         {
-            var startInfo = new System.Diagnostics.ProcessStartInfo(GitDiff.FindGit())
+            string[] arguments = step switch
             {
-                WorkingDirectory = directory.FullName, UseShellExecute = false
+                FixtureStep.Init => ["init", "-q", "-b", "main"],
+                FixtureStep.Stage => ["add", "example.txt"],
+                FixtureStep.BaseCommit => ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "base commit"],
+                FixtureStep.Branch => ["switch", "-qc", "feature"],
+                FixtureStep.FeatureCommit => ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qam", "feature change"],
+                _ => throw new ArgumentOutOfRangeException(nameof(step))
             };
-            foreach (var argument in args)
-                startInfo.ArgumentList.Add(argument);
+            using var process = new System.Diagnostics.Process
+            {
+                StartInfo = new System.Diagnostics.ProcessStartInfo(GitDiff.FindGit())
+                {
+                    WorkingDirectory = directory.FullName,
+                    UseShellExecute = false
+                }
+            };
+            foreach (var argument in arguments)
+                process.StartInfo.ArgumentList.Add(argument);
 
-            using var process = System.Diagnostics.Process.Start(startInfo)
-                ?? throw new InvalidOperationException("Could not start Git.");
+            Require(process.Start(), "Could not start Git.");
             process.WaitForExit();
-            Require(process.ExitCode == 0, "git " + string.Join(" ", args));
+            Require(process.ExitCode == 0, "Git fixture step failed: " + step);
         }
         async Task ExpectFailure(DiffScope scope, string branch, string expected)
         {
@@ -136,16 +150,16 @@ internal static class PromptTests
         try
         {
             string path = System.IO.Path.Combine(directory.FullName, "example.txt");
-            Git("init", "-q", "-b", "main");
+            Git(FixtureStep.Init);
             await System.IO.File.WriteAllTextAsync(path, "base");
-            Git("add", "example.txt");
-            Git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "base commit");
+            Git(FixtureStep.Stage);
+            Git(FixtureStep.BaseCommit);
             await ExpectFailure(DiffScope.Staged, "", "No changes");
-            Git("switch", "-qc", "feature");
+            Git(FixtureStep.Branch);
             await System.IO.File.WriteAllTextAsync(path, "committed");
-            Git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qam", "feature change");
+            Git(FixtureStep.FeatureCommit);
             await System.IO.File.WriteAllTextAsync(path, "staged");
-            Git("add", "example.txt");
+            Git(FixtureStep.Stage);
             await System.IO.File.WriteAllTextAsync(path, "working");
             var staged = await GitDiff.ReadAsync(directory.FullName, DiffScope.Staged, "");
             var working = await GitDiff.ReadAsync(directory.FullName, DiffScope.WorkingTree, "");
