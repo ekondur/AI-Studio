@@ -35,7 +35,7 @@ jobs:
       - name: Check publisher startup and telemetry shutdown
         run: |
           $tool = & ./.github/scripts/Get-VsixPublisher.ps1
-          & $tool /?
+          & $tool version
       - name: Run regression tests
         run: dotnet run --project Tests/SourceContextCollector.Tests.csproj --configuration Release
       - name: Build and verify VSIX
