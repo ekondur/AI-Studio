@@ -1,0 +1,10 @@
+{
+  "publisher": "ekondur",
+  "identity": { "internalName": "AI-Studio" },
+  "categories": ["coding", "testing"],
+  "overview": "../README.md",
+  "priceCategory": "free",
+  "private": false,
+  "qna": true,
+  "repo": "https://github.com/ekondur/AI-Studio"
+}

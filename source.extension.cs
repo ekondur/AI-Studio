@@ -9,7 +9,7 @@ namespace AI_Studio
     {
         public const string Id = "AI_Studio.74F4FED3-20F1-4F08-BEC5-1219C8EDC2AD";
         public const string Name = "AI Studio";
-        public const string Description = @"Supercharge your Visual Studio workflow with AI-powered code generation, refactoring, documentation, and unit test creation. Analyze C# code and its solution dependencies for potential performance bottlenecks and security risks, with actionable recommendations, all from the right-click menu.";
+        public const string Description = @"Generate, refactor, document and test code with AI in Visual Studio. Analyze C# code and its dependencies for performance bottlenecks and security risks from the right-click menu.";
         public const string Language = "en-US";
         public const string Version = "3.1.0";
         public const string Author = "Emrah Kondur";
