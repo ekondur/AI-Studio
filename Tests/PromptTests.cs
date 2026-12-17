@@ -113,14 +113,19 @@ internal static class PromptTests
     private static async Task CheckGitAsync()
     {
         var directory = System.IO.Directory.CreateTempSubdirectory("ai-studio-git-");
-        void Git(string args)
+        void Git(params string[] args)
         {
-            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(GitDiff.FindGit(), args)
+            var startInfo = new System.Diagnostics.ProcessStartInfo(GitDiff.FindGit())
             {
                 WorkingDirectory = directory.FullName, UseShellExecute = false
-            });
+            };
+            foreach (var argument in args)
+                startInfo.ArgumentList.Add(argument);
+
+            using var process = System.Diagnostics.Process.Start(startInfo)
+                ?? throw new InvalidOperationException("Could not start Git.");
             process.WaitForExit();
-            Require(process.ExitCode == 0, "git " + args);
+            Require(process.ExitCode == 0, "git " + string.Join(" ", args));
         }
         async Task ExpectFailure(DiffScope scope, string branch, string expected)
         {
@@ -131,16 +136,16 @@ internal static class PromptTests
         try
         {
             string path = System.IO.Path.Combine(directory.FullName, "example.txt");
-            Git("init -q -b main");
+            Git("init", "-q", "-b", "main");
             await System.IO.File.WriteAllTextAsync(path, "base");
-            Git("add example.txt");
-            Git("-c user.name=Test -c user.email=test@example.invalid commit -qm base");
+            Git("add", "example.txt");
+            Git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "base commit");
             await ExpectFailure(DiffScope.Staged, "", "No changes");
-            Git("switch -qc feature");
+            Git("switch", "-qc", "feature");
             await System.IO.File.WriteAllTextAsync(path, "committed");
-            Git("-c user.name=Test -c user.email=test@example.invalid commit -qam change");
+            Git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qam", "feature change");
             await System.IO.File.WriteAllTextAsync(path, "staged");
-            Git("add example.txt");
+            Git("add", "example.txt");
             await System.IO.File.WriteAllTextAsync(path, "working");
             var staged = await GitDiff.ReadAsync(directory.FullName, DiffScope.Staged, "");
             var working = await GitDiff.ReadAsync(directory.FullName, DiffScope.WorkingTree, "");
