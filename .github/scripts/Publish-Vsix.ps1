@@ -3,9 +3,7 @@ $files = @(Get-ChildItem "$env:RUNNER_TEMP/vsix" -File -Filter '*.vsix')
 if ($files.Count -ne 1) { throw 'Expected one verified VSIX artifact.' }
 $manifest = (Resolve-Path '.github/marketplace.json').Path
 $publisher = (Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).publisher
-$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-$tool = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VSSDK -find 'VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe'
-if (!$tool) { throw 'VsixPublisher.exe was not found in the Visual Studio SDK.' }
+$tool = & "$PSScriptRoot/Get-VsixPublisher.ps1"
 
 # Use the Marketplace exchange implemented in microsoft/vscode-vsce src/oidc.ts.
 # The Visual Studio VSIX uploader accepts the short-lived credential in its token argument.

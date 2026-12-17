@@ -13,6 +13,6 @@ namespace AI_Studio
         public const string Language = "en-US";
         public const string Version = "3.1.0";
         public const string Author = "Emrah Kondur";
-        public const string Tags = "AI, UnitTest, Refactor, Summary, Security Check, Analyze Performance, OpenAI, Azure AI, Ollama, Claude";
+        public const string Tags = "AI;UnitTest;Refactor;Summary;Security Check;Analyze Performance;OpenAI;Azure AI;Ollama;Claude";
     }
 }

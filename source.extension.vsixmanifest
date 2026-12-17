@@ -8,7 +8,7 @@
     <ReleaseNotes>https://github.com/ekondur/AI-Studio/releases/tag/v3.1.0</ReleaseNotes>
     <Icon>Resources\Icon.png</Icon>
     <PreviewImage>Resources\Icon.png</PreviewImage>
-    <Tags>AI, UnitTest, Refactor, Summary, Security Check, Analyze Performance, OpenAI, Azure AI, Ollama, Claude</Tags>
+    <Tags>AI;UnitTest;Refactor;Summary;Security Check;Analyze Performance;OpenAI;Azure AI;Ollama;Claude</Tags>
   </Metadata>
   <Installation>
     <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.10,18.0)">
