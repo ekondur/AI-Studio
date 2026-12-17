@@ -12,6 +12,14 @@ Security-specific fixtures also verify cross-project upstream callers and valida
 
 Test-generation fixtures verify semantic test ranking and overload isolation, exclusion of unrelated projects and same-name types, cross-project generic base classes and partial setup, helper/builder dependencies, xUnit class and collection fixtures, NUnit/MSTest detection, preferred-project filtering, inherited tests and colocated helpers, unsaved snapshots, no-match fallback, collection bounds, timeout and cancellation. They inspect collected source evidence, not AI output, and never execute fixture code.
 
+The same executable checks all eight command prompts, role ordering in follow-up and new chats, language and style preferences, Markdown handling, C# editor safeguards, and optional project evidence. These checks inspect messages and syntax trees without sending requests to a provider.
+
+## Prompt smoke checks in Visual Studio
+
+- Set the response language to Turkish and documentation language to English. Run Add Summary on a C# method. Review the XML documentation and ask why the tags were chosen. Expect Turkish prose in the follow-up.
+- Verify Code It previews an insertion and Refactor previews a replacement. With a controlled provider, return mixed prose and a fenced block, then a C# comment edit that changes a literal. Neither should offer an editor action.
+- With a local provider, compare Explain with **Use C# Project Context** disabled and enabled on a method calling an unsaved helper. Check that only the enabled request includes the helper. Start New Chat and verify that the previous context is absent.
+
 ## Visual Studio integration smoke test
 
 Use Visual Studio 2022 17.10+ with the built VSIX in an experimental instance:

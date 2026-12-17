@@ -132,7 +132,9 @@ All context menu commands show their responses in the Chat window first. No sett
 - **Insert into Editor** is available for Code It and inserts after the original selection.
 - **Copy** is available for all responses, including explanations, security reviews, and unit tests.
 
-Editor actions open a diff preview with **Apply** and **Cancel**. They target the original file and selection even after you switch editors. If that selection has changed or its editor has closed, run the command again. Cancelled, failed, or empty responses cannot be applied. Follow-up questions retain the original code and command context.
+Editor actions open a diff preview with **Apply** and **Cancel**. They target the original file and selection even after you switch editors. If that selection has changed or its editor has closed, run the command again. Cancelled, failed, or empty responses cannot be applied. Follow-up questions retain the original code and command context. You can ask why a change was proposed even after a code-only command. The initial output rules apply only to the first answer.
+
+Editor actions accept raw code or a single complete fenced block. Mixed or incomplete fences disable the action. For C#, AI Studio also checks the proposed edit in the original document for new syntax errors. Add Comments and Add Summary must preserve C# tokens, directives and inactive code. These checks do not compile the project, prove equivalent behavior or validate other languages. Review the diff before applying.
 
 ## Command Cheat Sheet
 
@@ -245,16 +247,24 @@ All configuration lives under `Tools > Options > AI Studio`:
   - Paste your API key, pick the default model, and decide whether to format AI changes automatically.
   - Toggle telemetry/diagnostics and adjust temperature or response size if needed.
 - **Commands**
-  - Override the system prompt for each command, enforce coding guidelines, or switch to a custom model per command.
+  - Add instructions per command. The task, source-handling rules and required output format take priority. Within those limits, custom preferences take precedence over project conventions and fallback settings.
+  - Set **Response Language**, **Code Comments Language** and **Documentation Language** independently. Leave them empty to follow the request and source conventions.
+  - Choose **Explanation Detail**, **Comment Density** and **Refactoring Level**. Defaults are Standard, Standard and Conservative.
+  - **Use C# Project Context** is off by default. Enabling it sends additional source, including unsaved edits and related declarations, to your provider for Code It, Refactor and Explain. Other analysis and test commands retain their own collection rules.
+
 - **Unit Test**
   - Configure existing-test discovery, a preferred test project, fallback frameworks and reusable custom instructions.
 
+### Optional C# project context
+
+For a loaded C# document the extension collects language version, nullable mode, target framework when available, selected EditorConfig settings, namespace, containing types and base lists, and up to 40 using directives. Metadata is capped at 4,000 characters. Dependency collection allows two levels, 16 declarations, 24,000 source characters and eight seconds. Selections over 12,000 characters skip dependency traversal. Other languages and unavailable projects use the selection only. The model receives the editor language even without project context.
+
 ## Advanced Customization
 
-- **Custom prompts per command**: Tailor Refactor to focus on performance while Configure Comments to prioritize XML docs using `Tools > Options > AI Studio > Commands`.
+- **Custom prompts per command**: Tailor Refactor to focus on clarity or Add Summary to document exceptional behavior using `Tools > Options > AI Studio > Commands`.
 - **Bring your own endpoint**: Point the extension at a private/self-hosted LLM gateway or any OpenAI-compatible proxy by entering the base URL and model ID in the General page.
 - **Formatting control**: Enable *Format changed text* to run Visual Studio formatting on every AI edit to keep diffs clean.
-- **Response behavior**: Decide whether AI should insert results inline, append to the Output window first, or prompt for confirmation.
+- **Response behavior**: Review the response in Chat. Code It appends code after the selection. Refactor, Add Comments and Add Summary replace the selection after confirmation.
 
 ![Command Settings](https://github.com/ekondur/AI-Studio/assets/4971326/0b49f17d-fa00-40dd-a1d3-ff8aa7e43f2d)
 

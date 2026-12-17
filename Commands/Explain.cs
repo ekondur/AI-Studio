@@ -1,18 +1,14 @@
 ﻿namespace AI_Studio
 {
+    using System.Collections.Generic;
+    using System.Threading.Tasks;
+
     [Command(PackageIds.Explain)]
     internal sealed class Explain : AIBaseCommand<Explain>
     {
-        protected override async Task ExecuteAsync(OleMenuCmdEventArgs e)
-        {
-            SystemMessage = "Explain this code. Return with markdown format.";
-            ResponseBehavior = ResponseBehavior.Message;
+        protected override PromptKind Kind => PromptKind.Explain;
 
-            var opts = await Commands.GetLiveInstanceAsync();
-
-            UserInput = opts.Explain;
-
-            await base.ExecuteAsync(e);
-        }
+        protected override Task<string> GetCustomizationAsync(Commands options, List<string> fallback) =>
+            Task.FromResult(options.Explain);
     }
 }

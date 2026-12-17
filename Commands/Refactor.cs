@@ -1,21 +1,14 @@
-﻿using System.Text.RegularExpressions;
-
-namespace AI_Studio
+﻿namespace AI_Studio
 {
+    using System.Collections.Generic;
+    using System.Threading.Tasks;
+
     [Command(PackageIds.Refactor)]
     internal sealed class Refactor : AIBaseCommand<Refactor>
     {
-        protected override async Task ExecuteAsync(OleMenuCmdEventArgs e)
-        {
-            SystemMessage = "Refactor this code with best practices. Write only the code, not the explanation.";
+        protected override PromptKind Kind => PromptKind.Refactor;
 
-            var opts = await Commands.GetLiveInstanceAsync();
-            ResponseBehavior = ResponseBehavior.Replace;
-
-            UserInput = opts.Refactor;
-            _stripResponseMarkdownCode = true;
-
-            await base.ExecuteAsync(e);
-        }
+        protected override Task<string> GetCustomizationAsync(Commands options, List<string> fallback) =>
+            Task.FromResult(options.Refactor);
     }
 }

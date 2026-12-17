@@ -250,13 +250,9 @@ namespace AI_Studio
 
                 using IChatClient client = ChatClientFactory.Create(generalOptions);
 
-                var requestMessages = new List<ChatMessage>
-                {
-                    new ChatMessage(ChatRole.System,
-                        "You are AI Studio inside Visual Studio. Respond with concise, markdown-formatted answers suited for developers.")
-                };
-                requestMessages.AddRange(_commandContext);
-                requestMessages.AddRange(_conversation);
+                var options = await Commands.GetLiveInstanceAsync();
+                requestCts.Token.ThrowIfCancellationRequested();
+                var requestMessages = PromptBuilder.FollowUp(options.GetPreferences(), _commandContext, _conversation);
 
                 try
                 {

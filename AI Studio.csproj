@@ -45,6 +45,10 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Prompts\CommandPrompts.cs" />
+    <Compile Include="Prompts\PromptBuilder.cs" />
+    <Compile Include="Prompts\ProjectContext.cs" />
+    <Compile Include="Prompts\EditorResponse.cs" />
     <Compile Include="Commands\AddUnitTests.cs" />
     <Compile Include="Commands\AIBaseCommand.cs" />
     <Compile Include="Commands\AddComments.cs" />
