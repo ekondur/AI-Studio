@@ -39,6 +39,12 @@ try {
     if ($identity.Id -cne 'AI_Studio.74F4FED3-20F1-4F08-BEC5-1219C8EDC2AD' -or $identity.Version -cne $version) {
         throw "Unexpected VSIX identity or version for $Tag."
     }
+    # VsixPublisher splits on semicolons, then enforces 50 characters per tag.
+    foreach ($keyword in $packaged.PackageManifest.Metadata.Tags.Split(';')) {
+        if ($keyword.Length -gt 50 -or $keyword.Contains(',')) {
+            throw 'Use semicolon-separated VSIX tags of at most 50 characters each.'
+        }
+    }
     Write-Host "Verified $($identity.Id) $version"
 } finally {
     $archive.Dispose()

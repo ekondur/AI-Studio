@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/publish.yml
-      - .github/scripts/*-Vsix.ps1
+      - .github/scripts/*.ps1
       - .github/marketplace.json
       - source.extension.vsixmanifest
       - source.extension.cs
@@ -32,6 +32,10 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
+      - name: Check publisher startup and telemetry shutdown
+        run: |
+          $tool = & ./.github/scripts/Get-VsixPublisher.ps1
+          & $tool /?
       - name: Run regression tests
         run: dotnet run --project Tests/SourceContextCollector.Tests.csproj --configuration Release
       - name: Build and verify VSIX
