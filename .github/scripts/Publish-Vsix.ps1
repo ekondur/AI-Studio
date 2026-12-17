@@ -1,6 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$files = @(Get-ChildItem "$env:RUNNER_TEMP/vsix" -File -Filter '*.vsix')
-if ($files.Count -ne 1) { throw 'Expected one verified VSIX artifact.' }
+$payload = Get-Item -LiteralPath "$env:RUNNER_TEMP/vsix/AI-Studio.vsix"
 $manifest = (Resolve-Path '.github/marketplace.json').Path
 $publisher = (Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).publisher
 $tool = & "$PSScriptRoot/Get-VsixPublisher.ps1"
@@ -22,5 +21,8 @@ $credential = $exchange.credential
 if (!$credential) { throw 'Marketplace did not issue a publishing credential.' }
 Write-Host "::add-mask::$credential"
 
-& $tool publish -payload $files[0].FullName -publishManifest $manifest -personalAccessToken $credential
-if ($LASTEXITCODE -ne 0) { throw 'Marketplace publication failed.' }
+& $tool publish -payload $payload.FullName -publishManifest $manifest -personalAccessToken $credential
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "::error::VsixPublisher exit code $LASTEXITCODE"
+    throw "Marketplace publication failed."
+}

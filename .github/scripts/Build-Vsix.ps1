@@ -49,3 +49,8 @@ try {
 } finally {
     $archive.Dispose()
 }
+
+# VsixPublisher uses the filename verbatim as a relative package part URI.
+if ($files[0].Name -cne 'AI-Studio.vsix') {
+    Rename-Item -LiteralPath $files[0].FullName -NewName 'AI-Studio.vsix'
+}

@@ -39,6 +39,20 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event_name == 'pull_request' && 'v0.0.0' || github.ref_name }}
         run: ./.github/scripts/Build-Vsix.ps1 -Tag $env:RELEASE_TAG
+      - name: Check the VSIX payload URI with .NET Framework packaging
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName WindowsBase
+          $file = Get-Item -LiteralPath 'bin/Release/AI-Studio.vsix'
+          $stream = [IO.MemoryStream]::new()
+          $package = [IO.Packaging.Package]::Open($stream, [IO.FileMode]::Create)
+          try {
+            $uri = [Uri]::new("/$($file.Name)", [UriKind]::Relative)
+            $null = $package.CreatePart($uri, 'application/octet-stream')
+          } finally {
+            $package.Close()
+            $stream.Dispose()
+          }
       - name: Test publisher authentication against a local endpoint
         run: |
           $tool = & ./.github/scripts/Get-VsixPublisher.ps1
@@ -46,7 +60,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ai-studio-vsix
-          path: bin/Release/*.vsix
+          path: bin/Release/AI-Studio.vsix
           if-no-files-found: error
           retention-days: 7
 
