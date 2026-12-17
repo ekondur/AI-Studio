@@ -30,6 +30,13 @@ namespace AI_Studio
         public const int Explain = 0x0004;
         public const int CodeIt = 0x0005;
         public const int SecurityCheck = 0x0006;
+        public const int GenerateCommit = 0x0009;
+        public const int GeneratePR = 0x000A;
+        public const int ReviewChanges = 0x000B;
+        public const int ReviewSelection = 0x000C;
+        public const int ExplainBuildError = 0x000D;
+        public const int FixBuildError = 0x000E;
+        public const int DiagnosticGroup = 0x1003;
         public const int NewChat = 0x0007;
         public const int AnalyzePerformance = 0x0008;
     }

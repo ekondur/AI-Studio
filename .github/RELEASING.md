@@ -44,7 +44,10 @@ git push origin refs/tags/v3.2.0
 Only new stable tags with three numeric components are eligible. The commit
 must be reachable from main. The build stamps the manifest, release notes URL
 and assembly version in the runner checkout and verifies the packaged identity
-and version. It does not commit version changes or create a GitHub Release.
+and version. After Marketplace publication succeeds, a separate job creates a GitHub Release
+with automatically generated notes and the same AI-Studio.vsix asset. Only that
+job gets repository write access. If it fails, rerun just the failed job after
+checking the tag and existing releases. Source version changes remain local to CI.
 The Marketplace overview comes from the tagged README. Review
 [listing settings](marketplace.json) before the first release.
 

@@ -84,3 +84,23 @@ jobs:
           path: ${{ runner.temp }}/vsix
       - name: Publish with Marketplace Trusted Publishing
         run: ./.github/scripts/Publish-Vsix.ps1
+
+  release:
+    needs: publish
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'ekondur/AI-Studio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ai-studio-vsix
+          path: dist
+      - name: Create GitHub Release with changelog and verified VSIX
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/AI-Studio.vsix \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "AI Studio ${GITHUB_REF_NAME#v}"

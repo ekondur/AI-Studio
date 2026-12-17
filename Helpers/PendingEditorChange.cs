@@ -1,4 +1,6 @@
 using EnvDTE;
+using Microsoft.CodeAnalysis.CSharp;
+using System.Threading;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.PlatformUI;
 using System.Linq;
@@ -17,15 +19,45 @@ namespace AI_Studio.Helpers
         private readonly string _originalText;
         private readonly ResponseBehavior _behavior;
         private readonly bool _format;
+        private readonly PromptKind _kind;
+        private readonly SnapshotSpan _originalSpan;
+        private readonly bool _isCSharp;
+        private readonly CSharpParseOptions _parseOptions;
 
         internal PendingEditorChange(DocumentView document, SnapshotSpan selection,
-            ResponseBehavior behavior, bool format)
+            PromptKind kind, bool format, bool isCSharp, CSharpParseOptions parseOptions)
         {
             _document = document;
             _selection = selection.Snapshot.CreateTrackingSpan(selection.Span, SpanTrackingMode.EdgeExclusive);
             _originalText = selection.GetText();
-            _behavior = behavior;
+            _behavior = CommandPrompts.Behavior(kind);
+            _kind = kind;
+            _isCSharp = isCSharp;
+            _parseOptions = parseOptions;
+            _originalSpan = selection;
             _format = format;
+        }
+
+        internal string Validate(string response, CancellationToken token)
+        {
+            var code = EditorResponse.Extract(response);
+            if (code == null)
+            {
+                return null;
+            }
+            if (_behavior == ResponseBehavior.Replace && _originalText.EndsWith("\n", StringComparison.Ordinal)
+                && !code.EndsWith("\n", StringComparison.Ordinal))
+            {
+                code += "\n";
+            }
+            var span = new Microsoft.CodeAnalysis.Text.TextSpan(_originalSpan.Start.Position, _originalSpan.Length);
+            if (_isCSharp && !EditorResponse.ValidCSharp(_kind, _originalSpan.Snapshot.GetText(),
+                span, code, _parseOptions, token))
+            {
+                return null;
+            }
+            token.ThrowIfCancellationRequested();
+            return code;
         }
 
         internal string Response { get; set; }

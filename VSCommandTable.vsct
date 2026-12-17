@@ -9,6 +9,9 @@
 	<Commands package="AI_Studio">
 
 		<Groups>
+            <Group guid="AI_Studio" id="DiagnosticGroup" priority="0x0600">
+                <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_ERRORLIST" />
+            </Group>
 			<Group guid="AI_Studio" id="AI_MenuGroup" />
 			<Group guid="AI_Studio" id="AI_CommandGroup" />
 		</Groups>
@@ -22,6 +25,61 @@
 		</Menus>
 
 		<Buttons>
+            <Button guid="AI_Studio" id="GenerateCommit" priority="0x0009" type="Button">
+                <Parent guid="AI_Studio" id="AI_CommandGroup" />
+                <Icon guid="ImageCatalogGuid" id="Git" />
+                <CommandFlag>IconIsMoniker</CommandFlag>
+                <Strings>
+                    <ButtonText>Generate Commit Message</ButtonText>
+                    <LocCanonicalName>.AI_Studio.GenerateCommit</LocCanonicalName>
+                </Strings>
+            </Button>
+            <Button guid="AI_Studio" id="GeneratePR" priority="0x000A" type="Button">
+                <Parent guid="AI_Studio" id="AI_CommandGroup" />
+                <Icon guid="ImageCatalogGuid" id="PullRequest" />
+                <CommandFlag>IconIsMoniker</CommandFlag>
+                <Strings>
+                    <ButtonText>Generate PR Description</ButtonText>
+                    <LocCanonicalName>.AI_Studio.GeneratePR</LocCanonicalName>
+                </Strings>
+            </Button>
+            <Button guid="AI_Studio" id="ReviewChanges" priority="0x000B" type="Button">
+                <Parent guid="AI_Studio" id="AI_CommandGroup" />
+                <Icon guid="ImageCatalogGuid" id="CompareFiles" />
+                <CommandFlag>IconIsMoniker</CommandFlag>
+                <Strings>
+                    <ButtonText>Review Git Changes</ButtonText>
+                    <LocCanonicalName>.AI_Studio.ReviewChanges</LocCanonicalName>
+                </Strings>
+            </Button>
+            <Button guid="AI_Studio" id="ReviewSelection" priority="0x000C" type="Button">
+                <Parent guid="AI_Studio" id="AI_CommandGroup" />
+                <Icon guid="ImageCatalogGuid" id="CodeReview" />
+                <CommandFlag>IconIsMoniker</CommandFlag>
+                <Strings>
+                    <ButtonText>Review Selection</ButtonText>
+                    <LocCanonicalName>.AI_Studio.ReviewSelection</LocCanonicalName>
+                </Strings>
+            </Button>
+            <Button guid="AI_Studio" id="ExplainBuildError" priority="0x000D" type="Button">
+                <Parent guid="AI_Studio" id="DiagnosticGroup" />
+                <Icon guid="ImageCatalogGuid" id="BuildErrorList" />
+                <CommandFlag>IconIsMoniker</CommandFlag>
+                <Strings>
+                    <ButtonText>AI Studio: Explain Build Error</ButtonText>
+                    <LocCanonicalName>.AI_Studio.ExplainBuildError</LocCanonicalName>
+                </Strings>
+            </Button>
+            <Button guid="AI_Studio" id="FixBuildError" priority="0x000E" type="Button">
+                <Parent guid="AI_Studio" id="DiagnosticGroup" />
+                <Icon guid="ImageCatalogGuid" id="Repair" />
+                <CommandFlag>IconIsMoniker</CommandFlag>
+                <Strings>
+                    <ButtonText>AI Studio: Fix Build Error</ButtonText>
+                    <LocCanonicalName>.AI_Studio.FixBuildError</LocCanonicalName>
+                </Strings>
+            </Button>
+
 			<Button guid="AI_Studio" id="AddUnitTests" priority="0x0000" type="Button">
 					  <Icon guid="ImageCatalogGuid" id="AddTest" />
 				<CommandFlag>IconIsMoniker</CommandFlag>
@@ -149,6 +207,13 @@
 
 	<Symbols>
 		<GuidSymbol name="AI_Studio" value="{2dd7016f-e0cf-41b5-bc1a-ca24bd6b9662}">
+			<IDSymbol name="GenerateCommit" value="0x0009" />
+			<IDSymbol name="GeneratePR" value="0x000A" />
+			<IDSymbol name="ReviewChanges" value="0x000B" />
+			<IDSymbol name="ReviewSelection" value="0x000C" />
+			<IDSymbol name="ExplainBuildError" value="0x000D" />
+			<IDSymbol name="FixBuildError" value="0x000E" />
+			<IDSymbol name="DiagnosticGroup" value="0x1003" />
 			<IDSymbol name="AI_MenuGroup" value="0x1000" />
 			<IDSymbol name="AI_CommandGroup" value="0x1001" />
 			<IDSymbol name="AI_Menu" value="0x1002" />

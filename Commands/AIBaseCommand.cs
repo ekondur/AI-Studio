@@ -60,7 +60,36 @@ namespace AI_Studio
             // === Collect all UI state on the main thread ===
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
 
-            var docView = await VS.Documents.GetActiveDocumentViewAsync();
+            var git = Kind is PromptKind.GenerateCommit or PromptKind.GeneratePR or PromptKind.ReviewChanges;
+            string diagnostic = null;
+            string diff = null;
+            DocumentView docView;
+            try
+            {
+                if (Kind is PromptKind.ExplainBuildError or PromptKind.FixBuildError)
+                {
+                    (docView, diagnostic) = await ProductivityInput.OpenDiagnosticAsync();
+                }
+                else
+                {
+                    docView = await VS.Documents.GetActiveDocumentViewAsync();
+                }
+                if (git)
+                {
+                    diff = ProductivityInput.SelectDiff(docView?.FilePath, Kind, generalOptions.Provider.ToString());
+                    if (diff == null)
+                    {
+                        await EndStatusOnceAsync();
+                        return;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                await EndStatusOnceAsync();
+                await VS.MessageBox.ShowAsync(ex.Message, buttons: OLEMSGBUTTON.OLEMSGBUTTON_OK);
+                return;
+            }
             if (docView?.TextView == null)
             {
                 await EndStatusOnceAsync();
@@ -74,7 +103,7 @@ namespace AI_Studio
                 selection = new SnapshotSpan(caretPoint, caretPoint);
             }
 
-            if (selection.Length == 0)
+            if (!git && selection.Length == 0)
             {
                 // Roslyn parsing is CPU-intensive — run it on a background thread
                 var caretPos = selection.Start.Position;
@@ -113,15 +142,16 @@ namespace AI_Studio
                 await VS.MessageBox.ShowAsync("Select a single continuous block of code.", buttons: OLEMSGBUTTON.OLEMSGBUTTON_OK);
                 return;
             }
-            var text = docView.TextView.Selection.StreamSelectionSpan.GetText();
-            var contentTypeName = docView.TextView.TextDataModel.ContentType.DisplayName;
-            var pendingChange = behavior == ResponseBehavior.Message ? null
-                : new PendingEditorChange(docView, selection, behavior, generalOptions.FormatChangedText);
+            var text = diff ?? docView.TextView.Selection.StreamSelectionSpan.GetText();
+            var contentTypeName = git ? "Git diff" : docView.TextView.TextDataModel.ContentType.DisplayName;
             var includeProject = options.UseProjectContext &&
-                (Kind == PromptKind.CodeIt || Kind == PromptKind.Refactor || Kind == PromptKind.Explain);
+                (Kind == PromptKind.CodeIt || Kind == PromptKind.Refactor || Kind == PromptKind.Explain || Kind == PromptKind.ReviewSelection || diagnostic != null);
             var isCSharp = docView.TextView.TextDataModel.ContentType.IsOfType("CSharp") || contentTypeName == "C#";
-            var document = (includeProject || pendingChange != null) && isCSharp
+            var document = (includeProject || behavior != ResponseBehavior.Message) && isCSharp
                 ? selection.Snapshot.GetOpenDocumentInCurrentContextWithChanges() : null;
+            var pendingChange = behavior == ResponseBehavior.Message ? null
+                : new PendingEditorChange(docView, selection, Kind, generalOptions.FormatChangedText,
+                    isCSharp, document?.Project.ParseOptions as CSharpParseOptions);
             var span = new TextSpan(selection.Start.Position, selection.Length);
 
             if (string.IsNullOrEmpty(text))
@@ -154,6 +184,10 @@ namespace AI_Studio
                 cts.Token.ThrowIfCancellationRequested();
                 await TaskScheduler.Default;
                 // The tool window retains this message for follow-up questions.
+                if (diagnostic != null)
+                {
+                    context = "Visual Studio diagnostic: " + diagnostic + "\n" + context;
+                }
                 PromptBuilder.AppendContext(messages[1], context);
                 var responseBuilder = new StringBuilder();
                 var wasCancelled = false;
@@ -181,17 +215,11 @@ namespace AI_Studio
                 var response = responseBuilder.ToString();
                 if (!wasCancelled && pendingChange != null && !string.IsNullOrWhiteSpace(response))
                 {
-                    var code = EditorResponse.Extract(response);
-                    if (code != null && behavior == ResponseBehavior.Replace && text.EndsWith("\n", StringComparison.Ordinal)
-                        && !code.EndsWith("\n", StringComparison.Ordinal))
-                        code += "\n";
-                    if (code != null && isCSharp && !EditorResponse.ValidCSharp(Kind, selection.Snapshot.GetText(),
-                        span, code, document?.Project.ParseOptions as CSharpParseOptions, cts.Token))
-                        code = null;
-                    cts.Token.ThrowIfCancellationRequested();
-                    pendingChange.Response = code;
-                    if (code == null)
+                    pendingChange.Response = pendingChange.Validate(response, cts.Token);
+                    if (pendingChange.Response == null)
+                    {
                         response += "\n\n**Editor action unavailable.** Review the response for mixed Markdown, syntax errors or unintended code changes.";
+                    }
                 }
                 if (wasCancelled)
                     response = response.Length > 0 ? response + "\n\n_(stopped)_" : "_(stopped)_";
