@@ -7,8 +7,6 @@ AI Studio is a Visual Studio 2022, 2026 extension that adds AI-assisted code gen
 - [Download from Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ekondur.AI-Studio)
 - [Report an issue or request a feature](https://github.com/ekondur/AI-Studio/issues)
 
-<img width="517" height="230" alt="image" src="https://github.com/user-attachments/assets/78184c76-6fc8-42cb-a376-c6ce7eae61cd" />
-
 ## Table of Contents
 
 - [Highlights](#highlights)
@@ -53,11 +51,17 @@ AI Studio is a Visual Studio 2022, 2026 extension that adds AI-assisted code gen
 
 ## Quick Start
 
-1. **Choose a provider** and obtain an API key if required (see the [Provider Setup](#provider-setup) section below).
-2. **Configure AI Studio** via `Tools > Options > AI Studio > General`: set the **AI Provider**, paste the key, and enter the model or deployment name.
-3. **Pick a feature** (for example, Code It) by selecting code, right-clicking, and choosing the desired AI Studio command.
+1. Choose a [provider](#provider-setup) and obtain an API key if required.
+2. Open `Tools > Options > AI Studio > General`. Set **AI Provider** and **Language Model**, then enter the endpoint and key your provider requires.
+3. Select a method in the editor, right-click and choose `AI Studio > Refactor`. Review the response in Chat.
 
-![Configuration Screenshot](https://github.com/user-attachments/assets/ca2b6228-23a9-44fd-8a82-0ee6aca8bd66)
+```text
+Refactor → Chat
+           ├── Copy                → Copy the suggestion to the clipboard
+           └── Replace Selection   → Preview the diff
+                                     ├── Apply  → Update the selection
+                                     └── Cancel → Keep the original code
+```
 
 ## Provider Setup
 
@@ -256,8 +260,6 @@ The selected code, collected production dependencies and test infrastructure sou
 
 Configure test generation under `Tools > Options > AI Studio > Unit Test`.
 
-<img width="460" height="179" alt="unit-test-ss" src="https://github.com/user-attachments/assets/66e9b9c7-c012-4142-a311-06806f0820aa" />
-
 - **Use Existing Test Context** enables solution-aware reference collection (on by default).
 - **Preferred Test Project** optionally restricts discovery to an exact loaded project name, such as `MyApp.UnitTests`. This helps separate unit and integration test infrastructure. A missing or unrelated project is reported rather than silently replaced.
 - **Unit Testing Framework**, **Isolation Framework**, **Test/Dummy Data Framework** and **Assertion Framework** are fallback preferences when the selected project's examples do not establish a convention.
@@ -265,11 +267,16 @@ Configure test generation under `Tools > Options > AI Studio > Unit Test`.
 
 ## Configuration
 
-All configuration lives under `Tools > Options > AI Studio`:
+```text
+Tools → Options → AI Studio
+                  ├── General    Provider, connection and formatting
+                  ├── Unit Test  Test discovery and frameworks
+                  └── Commands   Instructions, languages and project context
+```
 
 - **General**
-  - Paste your API key, pick the default model, and decide whether to format AI changes automatically.
-  - Toggle telemetry/diagnostics and adjust temperature or response size if needed.
+  - Set **AI Provider**, **Language Model**, **API Endpoint** and **API Key** using the [provider settings](#provider-setup).
+  - Enable **Format Changed Text** to format edits automatically.
 - **Commands**
   - Add instructions per command. The task, source-handling rules and required output format take priority. Within those limits, custom preferences take precedence over project conventions and fallback settings.
   - Set **Response Language**, **Code Comments Language** and **Documentation Language** independently. Leave them empty to follow the request and source conventions.
@@ -289,8 +296,6 @@ For a loaded C# document the extension collects language version, nullable mode,
 - **Bring your own endpoint**: Point the extension at a private/self-hosted LLM gateway or any OpenAI-compatible proxy by entering the base URL and model ID in the General page.
 - **Formatting control**: Enable *Format changed text* to run Visual Studio formatting on every AI edit to keep diffs clean.
 - **Response behavior**: Review the response in Chat. Code It appends code after the selection. Refactor, Add Comments and Add Summary replace the selection after confirmation.
-
-![Command Settings](https://github.com/ekondur/AI-Studio/assets/4971326/0b49f17d-fa00-40dd-a1d3-ff8aa7e43f2d)
 
 ## Troubleshooting and Feedback
 
