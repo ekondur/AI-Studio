@@ -67,9 +67,13 @@ namespace AI_Studio
             try
             {
                 if (Kind is PromptKind.ExplainBuildError or PromptKind.FixBuildError)
+                {
                     (docView, diagnostic) = await ProductivityInput.OpenDiagnosticAsync();
+                }
                 else
+                {
                     docView = await VS.Documents.GetActiveDocumentViewAsync();
+                }
                 if (git)
                 {
                     diff = ProductivityInput.SelectDiff(docView?.FilePath, Kind, generalOptions.Provider.ToString());
@@ -181,7 +185,9 @@ namespace AI_Studio
                 await TaskScheduler.Default;
                 // The tool window retains this message for follow-up questions.
                 if (diagnostic != null)
+                {
                     context = "Visual Studio diagnostic: " + diagnostic + "\n" + context;
+                }
                 PromptBuilder.AppendContext(messages[1], context);
                 var responseBuilder = new StringBuilder();
                 var wasCancelled = false;
@@ -211,7 +217,9 @@ namespace AI_Studio
                 {
                     pendingChange.Response = pendingChange.Validate(response, cts.Token);
                     if (pendingChange.Response == null)
+                    {
                         response += "\n\n**Editor action unavailable.** Review the response for mixed Markdown, syntax errors or unintended code changes.";
+                    }
                 }
                 if (wasCancelled)
                     response = response.Length > 0 ? response + "\n\n_(stopped)_" : "_(stopped)_";

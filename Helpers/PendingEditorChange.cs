@@ -41,14 +41,21 @@ namespace AI_Studio.Helpers
         internal string Validate(string response, CancellationToken token)
         {
             var code = EditorResponse.Extract(response);
-            if (code == null) return null;
+            if (code == null)
+            {
+                return null;
+            }
             if (_behavior == ResponseBehavior.Replace && _originalText.EndsWith("\n", StringComparison.Ordinal)
                 && !code.EndsWith("\n", StringComparison.Ordinal))
+            {
                 code += "\n";
+            }
             var span = new Microsoft.CodeAnalysis.Text.TextSpan(_originalSpan.Start.Position, _originalSpan.Length);
             if (_isCSharp && !EditorResponse.ValidCSharp(_kind, _originalSpan.Snapshot.GetText(),
                 span, code, _parseOptions, token))
+            {
                 return null;
+            }
             token.ThrowIfCancellationRequested();
             return code;
         }

@@ -135,7 +135,9 @@ internal static class PromptTests
                 }
             };
             foreach (var argument in arguments)
+            {
                 process.StartInfo.ArgumentList.Add(argument);
+            }
 
             Require(process.Start(), "Could not start Git.");
             process.WaitForExit();
@@ -174,7 +176,9 @@ internal static class PromptTests
         finally
         {
             foreach (var file in directory.EnumerateFiles("*", System.IO.SearchOption.AllDirectories))
+            {
                 file.IsReadOnly = false;
+            }
             directory.Delete(true);
         }
     }

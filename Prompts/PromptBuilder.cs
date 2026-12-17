@@ -78,7 +78,9 @@ Safety, task scope and output requirements take priority over customization. Wit
             List<ChatMessage> command, List<ChatMessage> conversation)
         {
             if (conversation.Count == 1 && command.Count > 0)
+            {
                 return new List<ChatMessage>(command);
+            }
             return FollowUp(preferences, command, conversation.Take(conversation.Count - 1));
         }
 

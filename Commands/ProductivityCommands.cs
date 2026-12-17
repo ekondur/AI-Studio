@@ -63,14 +63,18 @@ namespace AI_Studio
                 !entries[0].TryGetValue(StandardTableKeyNames.DocumentName, out string path) ||
                 !entries[0].TryGetValue(StandardTableKeyNames.Line, out int line) ||
                 !entries[0].TryGetValue(StandardTableKeyNames.Text, out string message) || !File.Exists(path))
+            {
                 throw new InvalidOperationException("Select one Error List entry with a source file and line.");
+            }
 
             entries[0].TryGetValue(StandardTableKeyNames.ErrorCode, out string code);
             entries[0].TryGetValue(StandardTableKeyNames.Column, out int column);
             var view = await VS.Documents.OpenAsync(path);
             var snapshot = view.TextView.TextSnapshot;
             if (line < 0 || line >= snapshot.LineCount)
+            {
                 throw new InvalidOperationException("The diagnostic is stale. Rebuild the project.");
+            }
             var target = snapshot.GetLineFromLineNumber(line);
             view.TextView.Selection.Clear();
             view.TextView.Caret.MoveTo(target.Start + Math.Min(Math.Max(column, 0), target.Length));
@@ -81,7 +85,9 @@ namespace AI_Studio
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (string.IsNullOrWhiteSpace(file))
+            {
                 throw new InvalidOperationException("Open a saved file in a Git repository.");
+            }
             var directory = Path.GetDirectoryName(file);
             var dialog = new DialogWindow { Title = "AI Studio — Review Git context", Width = 820, Height = 580 };
             var panel = new DockPanel { Margin = new Thickness(12) };
@@ -118,8 +124,8 @@ namespace AI_Studio
                 preview.Clear();
                 send.IsEnabled = false;
             }
-            scope.SelectionChanged += (_, __) => Reset();
-            baseline.TextChanged += (_, __) => Reset();
+            scope.SelectionChanged += (_, _) => Reset();
+            baseline.TextChanged += (_, _) => Reset();
             Reset();
             load.Click += (_, _) => _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
             {
@@ -138,7 +144,7 @@ namespace AI_Studio
                     baseline.IsEnabled = scope.SelectedIndex == (int)DiffScope.Branch;
                 }
             });
-            send.Click += (_, __) => dialog.DialogResult = true;
+            send.Click += (_, _) => dialog.DialogResult = true;
             return dialog.ShowModal() == true ? preview.Text : null;
         }
     }

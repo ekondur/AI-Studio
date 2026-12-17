@@ -22,10 +22,14 @@ namespace AI_Studio
                 // Never resolve Git relative to the solution or Visual Studio's current directory.
                 if (folder.Length == 0 || !Path.IsPathRooted(folder) ||
                     !string.Equals(Path.GetFullPath(folder), folder, StringComparison.OrdinalIgnoreCase))
+                {
                     continue;
+                }
                 var candidate = Path.Combine(folder, executable);
                 if (File.Exists(candidate))
+                {
                     return candidate;
+                }
             }
             throw new FileNotFoundException("Install Git and add its installation directory to PATH.");
         }
@@ -57,20 +61,31 @@ namespace AI_Studio
                 var errors = process.StandardError.ReadToEndAsync();
                 var output = ReadBoundedAsync(process.StandardOutput);
                 if (await Task.WhenAny(output, Task.Delay(15000)).ConfigureAwait(false) != output)
+                {
                     throw new TimeoutException("Git diff timed out.");
+                }
                 var diff = await output.ConfigureAwait(false);
                 if (!process.WaitForExit(3000))
+                {
                     throw new TimeoutException("Git did not exit.");
+                }
                 var error = await errors.ConfigureAwait(false);
                 if (process.ExitCode != 0)
+                {
                     throw new InvalidOperationException(error.Split('\n')[0]);
+                }
                 if (string.IsNullOrWhiteSpace(diff))
+                {
                     throw new InvalidOperationException("No changes in this scope.");
+                }
                 return diff;
             }
             finally
             {
-                if (!process.HasExited) process.Kill();
+                if (!process.HasExited)
+                {
+                    process.Kill();
+                }
             }
         }
 
@@ -82,7 +97,9 @@ namespace AI_Studio
             while ((count = await reader.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0)
             {
                 if (result.Length + count > Limit)
+                {
                     throw new InvalidOperationException("Diff exceeds 48,000 characters. Stage a smaller change.");
+                }
                 result.Append(buffer, 0, count);
             }
             return result.ToString();
