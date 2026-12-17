@@ -89,7 +89,12 @@ namespace AI_Studio
             var scope = new ComboBox
             {
                 ItemsSource = new[] { "Staged changes", "Tracked changes vs HEAD", "Branch changes vs merge base" },
-                SelectedIndex = kind == PromptKind.GenerateCommit ? 0 : kind == PromptKind.GeneratePR ? 2 : 1
+                SelectedIndex = kind switch
+                {
+                    PromptKind.GenerateCommit => (int)DiffScope.Staged,
+                    PromptKind.GeneratePR => (int)DiffScope.Branch,
+                    _ => (int)DiffScope.WorkingTree
+                }
             };
             var baseline = new TextBox { Text = "origin/main", ToolTip = "Base branch for branch comparisons" };
             var preview = new TextBox
@@ -116,7 +121,7 @@ namespace AI_Studio
             scope.SelectionChanged += (_, __) => Reset();
             baseline.TextChanged += (_, __) => Reset();
             Reset();
-            load.Click += (_, __) => _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+            load.Click += (_, _) => _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
             {
                 load.IsEnabled = scope.IsEnabled = baseline.IsEnabled = send.IsEnabled = false;
                 try

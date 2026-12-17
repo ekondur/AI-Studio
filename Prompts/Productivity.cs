@@ -13,27 +13,43 @@ namespace AI_Studio
     {
         internal const int Limit = 48000;
 
+        internal static string FindGit()
+        {
+            var executable = Path.DirectorySeparatorChar == '/' ? "git" : "git.exe";
+            foreach (var entry in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
+            {
+                var folder = entry.Trim('"');
+                // Never resolve Git relative to the solution or Visual Studio's current directory.
+                if (folder.Length == 0 || !Path.IsPathRooted(folder) ||
+                    !string.Equals(Path.GetFullPath(folder), folder, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var candidate = Path.Combine(folder, executable);
+                if (File.Exists(candidate))
+                    return candidate;
+            }
+            throw new FileNotFoundException("Install Git and add its installation directory to PATH.");
+        }
+
         internal static async Task<string> ReadAsync(string directory, DiffScope scope, string baseline)
         {
             string range = scope switch
             {
                 DiffScope.Staged => "--cached",
                 DiffScope.WorkingTree => "HEAD",
-                DiffScope.Branch when Regex.IsMatch(baseline ?? "", @"\A[A-Za-z0-9_][A-Za-z0-9_./-]*\z")
+                DiffScope.Branch when Regex.IsMatch(baseline ?? "", @"\A[A-Za-z0-9_][A-Za-z0-9_./-]*\z",
+                    RegexOptions.None, TimeSpan.FromMilliseconds(250))
                     && !baseline.Contains("..") => baseline + "...HEAD",
                 _ => throw new ArgumentException("Enter a base branch such as origin/main.")
             };
             using var process = new Process
             {
-                StartInfo = new ProcessStartInfo("git.exe", $"--no-pager diff --no-color --no-textconv --no-ext-diff {range} --")
+                StartInfo = new ProcessStartInfo(FindGit(), $"--no-pager diff --no-color --no-textconv --no-ext-diff {range} --")
                 {
                     WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
                     RedirectStandardOutput = true, RedirectStandardError = true,
                     StandardOutputEncoding = Encoding.UTF8
                 }
             };
-            if (Path.DirectorySeparatorChar == '/')
-                process.StartInfo.FileName = "git";
             process.StartInfo.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0";
             process.Start();
             try

@@ -115,7 +115,7 @@ internal static class PromptTests
         var directory = System.IO.Directory.CreateTempSubdirectory("ai-studio-git-");
         void Git(string args)
         {
-            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", args)
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(GitDiff.FindGit(), args)
             {
                 WorkingDirectory = directory.FullName, UseShellExecute = false
             });
@@ -132,23 +132,23 @@ internal static class PromptTests
         {
             string path = System.IO.Path.Combine(directory.FullName, "example.txt");
             Git("init -q -b main");
-            System.IO.File.WriteAllText(path, "base");
+            await System.IO.File.WriteAllTextAsync(path, "base");
             Git("add example.txt");
             Git("-c user.name=Test -c user.email=test@example.invalid commit -qm base");
             await ExpectFailure(DiffScope.Staged, "", "No changes");
             Git("switch -qc feature");
-            System.IO.File.WriteAllText(path, "committed");
+            await System.IO.File.WriteAllTextAsync(path, "committed");
             Git("-c user.name=Test -c user.email=test@example.invalid commit -qam change");
-            System.IO.File.WriteAllText(path, "staged");
+            await System.IO.File.WriteAllTextAsync(path, "staged");
             Git("add example.txt");
-            System.IO.File.WriteAllText(path, "working");
+            await System.IO.File.WriteAllTextAsync(path, "working");
             var staged = await GitDiff.ReadAsync(directory.FullName, DiffScope.Staged, "");
             var working = await GitDiff.ReadAsync(directory.FullName, DiffScope.WorkingTree, "");
             var branch = await GitDiff.ReadAsync(directory.FullName, DiffScope.Branch, "main");
             Require(staged.Contains("+staged") && !staged.Contains("working"), "Index only");
             Require(working.Contains("+working") && branch.Contains("+committed") && !branch.Contains("working"), "Diff scope");
             await ExpectFailure(DiffScope.Branch, "--output=bad", "base branch");
-            System.IO.File.WriteAllText(path, new string('a', GitDiff.Limit + 1));
+            await System.IO.File.WriteAllTextAsync(path, new string('a', GitDiff.Limit + 1));
             await ExpectFailure(DiffScope.WorkingTree, "", "exceeds");
             Console.WriteLine("PASS Git diff scopes, empty and oversized diffs, branch validation");
         }
