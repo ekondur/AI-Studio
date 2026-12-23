@@ -13,6 +13,8 @@ AI Studio is a Visual Studio 2022, 2026 extension that adds AI-assisted code gen
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
+- [Provider Setup](#provider-setup)
+- [Chat history and models](#chat-history-and-models)
 - [Command Cheat Sheet](#command-cheat-sheet)
 - [Feature Walkthrough](#feature-walkthrough)
 - [Configuration](#configuration)
@@ -127,6 +129,31 @@ Pull a model first with `ollama pull llama3.2`, then start Ollama before using A
 ### Using Any Other OpenAI-Compatible Endpoint
 
 Select `OpenAI` as the provider and change the **API Endpoint** to your private or self-hosted URL (e.g. `https://llm.internal/api/v1`). Enter the API key issued by that gateway and set the appropriate model name.
+
+## Chat history and models
+
+Use the toolbar at the top of Chat to switch conversations or models.
+
+```text
+Chat
+├── New chat   Start fresh and keep the previous chat in memory
+├── History    Open, delete or clear previous chats
+└── Models     Test the connection, choose a model or enter its name
+```
+
+### Session history
+
+Starting another command or a new chat keeps up to 20 previous conversations in memory, newest first. **History** restores messages, drafts and the original command context, including any source code or Git diff. Opening a conversation sends nothing. A follow-up or regeneration sends the restored context to the **currently configured provider and model**. Review your settings before switching providers.
+
+Switching chats stops the current request. Incomplete command streams are discarded. An interrupted follow-up returns to the input box as a draft. To apply code from a restored conversation, run the command again against the current editor selection.
+
+**Clear history** removes previous chats and keeps the active one open. To remove everything, choose **New chat** first and then clear history. AI Studio writes no chat history to disk. Closing the Visual Studio instance ends the session.
+
+### Connection test and model selection
+
+Configure the provider, endpoint and credentials under `Tools > Options > AI Studio > General`. Open **Models** and check the destination before choosing **Test connection and list models**. The test requests the model catalog without sending a prompt or source code. It uses HTTPS or loopback HTTP and does not follow redirects.
+
+A successful list request confirms access to the catalog. Individual models may have different permissions or lack chat support. If discovery is unavailable, type a chat model or Azure deployment name manually. **Save model** updates the global Language Model setting for future requests. **Cancel** leaves it unchanged.
 
 ## Review context menu responses in Chat
 

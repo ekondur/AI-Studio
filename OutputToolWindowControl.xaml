@@ -53,12 +53,19 @@
 
     <Grid Background="{DynamicResource VsBrush.Window}">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <WrapPanel Margin="6,4">
+            <Button x:Name="NewChatButton" Style="{StaticResource VsButton}" Margin="2" Padding="8,4" Content="New chat" />
+            <Button x:Name="HistoryButton" Style="{StaticResource VsButton}" Margin="2" Padding="8,4" Content="History" />
+            <Button x:Name="ModelsButton" Style="{StaticResource VsButton}" Margin="2" Padding="8,4" Content="Models" ToolTip="Test the current connection and select a model" />
+        </WrapPanel>
+
         <!-- Content area -->
-        <Grid Grid.Row="0">
+        <Grid Grid.Row="1">
 
             <!-- Native WPF conversation list — no browser, no COM, no freeze -->
             <ScrollViewer x:Name="ConversationScroll"
@@ -92,7 +99,7 @@
         </Grid>
 
         <!-- Input bar -->
-        <Border Grid.Row="1"
+        <Border Grid.Row="2"
                 Background="{DynamicResource VsBrush.ToolWindowBackground}"
                 BorderThickness="1,1,0,0"
                 BorderBrush="{DynamicResource VsBrush.ToolWindowBorder}"

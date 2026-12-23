@@ -18,6 +18,7 @@ internal static class PromptTests
 
     internal static async Task RunAsync()
     {
+        await ChatToolsTests.RunAsync();
         var preferences = new PromptPreferences
         {
             ResponseLanguage = "Turkish",

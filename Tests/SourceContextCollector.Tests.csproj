@@ -8,6 +8,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.10.0" />
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="10.3.0" />
+    <Compile Include="../Helpers/ChatHistory.cs" />
+    <Compile Include="ChatToolsTests.cs" />
+    <Compile Include="../Helpers/ModelCatalog.cs" />
+    <Compile Include="../Enums/AIProvider.cs" />
     <Compile Include="../Prompts/*.cs" />
     <Compile Include="../Enums/ResponseBehavior.cs" />
     <Compile Include="PromptTests.cs" />
