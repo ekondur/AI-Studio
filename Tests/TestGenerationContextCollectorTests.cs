@@ -239,6 +239,7 @@ class Base1 : Base2 { } class Base2 : Base3 { } class Base3 : Base4 { } class Ba
         catch (OperationCanceledException) { }
         var timedOut = await Collect(current, new TestGenerationContextCollector(timeout: TimeSpan.FromTicks(1)));
         Has(timedOut, "time limit");
+        Lacks(timedOut, "Reference candidate:");
     }
 
     private static void Has(string value, string expected) => Require(value.Contains(expected), "Missing: " + expected + "\n" + value);

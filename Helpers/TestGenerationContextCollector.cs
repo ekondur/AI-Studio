@@ -47,10 +47,19 @@ namespace AI_Studio.Helpers
             if (document == null || document.Project.Language != LanguageNames.CSharp)
                 throw new InvalidOperationException("Test reference collection requires a loaded C# document.");
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            deadline.CancelAfter(_timeout);
+            // CancelAfter(0) queues a timer that can lose a race with cached Roslyn results.
+            if (_timeout >= TimeSpan.Zero && _timeout < TimeSpan.FromMilliseconds(1))
+            {
+                deadline.Cancel();
+            }
+            else
+            {
+                deadline.CancelAfter(_timeout);
+            }
             var token = deadline.Token;
             try
             {
+                token.ThrowIfCancellationRequested();
                 await CollectCoreAsync(document, selection, preferredProject, token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
