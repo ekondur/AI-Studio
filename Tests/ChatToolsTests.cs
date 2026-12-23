@@ -88,6 +88,33 @@ internal static class ChatToolsTests
         {
             Check(!ex.Message.Contains("local:latest"), "Do not expose provider error bodies");
         }
-        Console.WriteLine("PASS Four provider model catalogs, request headers and HTTP errors");
+        handler.Status = HttpStatusCode.OK;
+        handler.ExpectedHeader = "Authorization";
+        handler.Payload = """{"error":"unexpected response"}""";
+        await ExpectFailureAsync<InvalidOperationException>(() =>
+            ModelCatalog.LoadAsync(AIProvider.OpenAI, root, "fixture", CancellationToken.None, client),
+            "model list");
+        await ExpectFailureAsync<ArgumentException>(() =>
+            ModelCatalog.LoadAsync(AIProvider.OpenAI, "http://example.invalid", "fixture", CancellationToken.None, client),
+            "HTTPS");
+        using var stopped = new CancellationTokenSource();
+        stopped.Cancel();
+        await ExpectFailureAsync<OperationCanceledException>(() =>
+            ModelCatalog.LoadAsync(AIProvider.Ollama, local, null, stopped.Token, client), "");
+        Console.WriteLine("PASS Four provider catalogs, request headers, invalid responses, insecure endpoints and cancellation");
+    }
+
+    private static async Task ExpectFailureAsync<T>(Func<Task> action, string expected)
+        where T : Exception
+    {
+        try
+        {
+            await action();
+        }
+        catch (T ex) when (ex.Message.Contains(expected, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+        throw new InvalidOperationException($"Expected {typeof(T).Name} from catalog request");
     }
 }
