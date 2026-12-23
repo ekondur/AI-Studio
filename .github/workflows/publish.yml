@@ -11,7 +11,10 @@ on:
       - .github/scripts/test_publisher.py
       - .github/marketplace.json
       - source.extension.vsixmanifest
-      - source.extension.cs
+      - '**/*.cs'
+      - '**/*.csproj'
+      - '**/*.xaml'
+      - '**/*.vsct'
 
 permissions:
   contents: read
