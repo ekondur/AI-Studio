@@ -7,6 +7,8 @@ AI Studio is a Visual Studio 2022, 2026 extension that adds AI-assisted code gen
 - [Download from Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ekondur.AI-Studio)
 - [Report an issue or request a feature](https://github.com/ekondur/AI-Studio/issues)
 
+![AI Studio commands in the Visual Studio editor context menu, including Git drafts and code review](docs/images/editor-menu.png)
+
 ## Table of Contents
 
 - [Highlights](#highlights)
@@ -134,6 +136,8 @@ Select `OpenAI` as the provider and change the **API Endpoint** to your private 
 
 Use the toolbar at the top of Chat to switch conversations or models.
 
+![AI Studio Response toolbar with New chat, History and Models](docs/images/chat-toolbar.png)
+
 ```text
 Chat
 ├── New chat   Start fresh and keep the previous chat in memory
@@ -202,6 +206,8 @@ The diff covers the repository, including removed lines. Unsaved buffers and unt
 ### Build diagnostics
 
 Select one entry with a source file and line in **View → Error List**. Right-click to explain or fix it. AI Studio opens the location and sends the diagnostic and containing C# method, falling back to the line. Rebuild first if the diagnostic is stale. Inspect the proposed diff before applying and rebuild to verify the fix. The optional **Use C# Project Context** setting also applies to diagnostics and Review Selection.
+
+![Visual Studio Error List context menu with AI Studio: Explain Build Error and AI Studio: Fix Build Error](docs/images/build-diagnostics.png)
 
 ### Regenerate
 

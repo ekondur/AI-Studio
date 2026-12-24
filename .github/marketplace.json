@@ -6,5 +6,10 @@
   "priceCategory": "free",
   "private": false,
   "qna": true,
-  "repo": "https://github.com/ekondur/AI-Studio"
+  "repo": "https://github.com/ekondur/AI-Studio",
+  "assetFiles": [
+    {"pathOnDisk": "../docs/images/editor-menu.png", "targetPath": "docs/images/editor-menu.png"},
+    {"pathOnDisk": "../docs/images/chat-toolbar.png", "targetPath": "docs/images/chat-toolbar.png"},
+    {"pathOnDisk": "../docs/images/build-diagnostics.png", "targetPath": "docs/images/build-diagnostics.png"}
+  ]
 }
