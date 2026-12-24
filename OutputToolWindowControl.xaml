@@ -180,10 +180,25 @@
                 <Button x:Name="SendButton"
                         Grid.Column="1"
                         Margin="8,0,0,0"
-                        MinWidth="70"
                         VerticalAlignment="Center"
                         Content="Send"
-                        Style="{StaticResource VsButton}" />
+                        Style="{StaticResource ChatToolbarButton}">
+                    <Button.ContentTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Path x:Name="ActionIcon" Style="{StaticResource ChatToolbarIcon}"
+                                      Data="M 1.5,6 L 14.5,1.5 10,14.5 7,9 Z M 7,9 L 14.5,1.5" />
+                                <TextBlock VerticalAlignment="Center" Text="{Binding}" />
+                            </StackPanel>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding}" Value="Stop">
+                                    <Setter TargetName="ActionIcon" Property="Data" Value="M 3,3 H 13 V 13 H 3 Z" />
+                                    <Setter TargetName="ActionIcon" Property="Fill" Value="{DynamicResource VsBrush.WindowText}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </Button.ContentTemplate>
+                </Button>
             </Grid>
         </Border>
     </Grid>
