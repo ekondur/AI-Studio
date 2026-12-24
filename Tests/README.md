@@ -16,7 +16,13 @@ The same executable checks all command prompts, role ordering in follow-up and n
 
 The Git checks require Git on PATH and create an isolated temporary repository. They cover staged, tracked and branch diffs, size limits, invalid refs and empty results. Replay tests check the original command format and exclude the answer being replaced from follow-up requests.
 
+Chat tests cover bounded history, context copies, interrupted drafts and deletion. A fake HTTP handler checks discovery for all four providers without accessing a live account.
+
 ## Productivity smoke checks in Visual Studio
+
+- Start a Refactor request, wait for the response and type a draft. Choose New chat and open the original in History. Verify that the draft returns without an editor apply action. Switch while a follow-up streams and check for stray responses.
+- Delete an entry, then clear the previous chats. Check that the current conversation remains. Restart the experimental instance and verify History is empty.
+- With a local Ollama server, open Models and list models. Cancel a selection and verify the old setting. Save a different model and verify General reflects it. Stop the server and check the error and manual entry paths.
 
 - Stage a change and edit the same file again. Compare the commit and review previews. Change the base branch and verify the send button stays disabled until the diff reloads. Cancel without sending.
 - Build a C# project with an unknown symbol. Right-click its Error List row, explain it, then try Fix Build Error. Verify the correct document and method open. Cancel the diff and confirm no changes.

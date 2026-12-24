@@ -54,10 +54,19 @@ namespace AI_Studio.Helpers
                 throw new InvalidOperationException("Solution dependency analysis requires a C# solution document.");
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(_timeout);
+            // CancelAfter(0) queues a timer that can lose a race with cached Roslyn results.
+            if (_timeout >= TimeSpan.Zero && _timeout < TimeSpan.FromMilliseconds(1))
+            {
+                timeout.Cancel();
+            }
+            else
+            {
+                timeout.CancelAfter(_timeout);
+            }
             var token = timeout.Token;
             try
             {
+                token.ThrowIfCancellationRequested();
                 var root = await document.GetSyntaxRootAsync(token).ConfigureAwait(false);
                 if (root == null || selection.End > root.FullSpan.End || selection.Length == 0)
                     throw new InvalidOperationException("Select C# code to analyze and try again.");

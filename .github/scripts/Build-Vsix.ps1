@@ -2,7 +2,7 @@ param([Parameter(Mandatory)][string]$Tag)
 
 $ErrorActionPreference = 'Stop'
 if ($Tag -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
-    throw 'Expected a stable release tag such as v3.2.0.'
+    throw 'Expected a stable release tag such as v3.4.0.'
 }
 $version = $Tag.Substring(1)
 foreach ($part in $version.Split('.')) {

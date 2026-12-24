@@ -11,7 +11,7 @@ namespace AI_Studio
         public const string Name = "AI Studio";
         public const string Description = @"Generate, refactor, document and test code with AI in Visual Studio. Analyze C# code and its dependencies for performance bottlenecks and security risks from the right-click menu.";
         public const string Language = "en-US";
-        public const string Version = "3.1.0";
+        public const string Version = "3.4.0";
         public const string Author = "Emrah Kondur";
         public const string Tags = "AI;UnitTest;Refactor;Summary;Security Check;Analyze Performance;OpenAI;Azure AI;Ollama;Claude";
     }

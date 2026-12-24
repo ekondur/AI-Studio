@@ -31,14 +31,16 @@ preview package with version 0.0.0 and skip publication.
 
 ## Release
 
-After merging the workflow and the desired changes into main, choose a new
-version greater than the current Marketplace version. For example, from a
-clean checkout run the following commands.
+Choose a version greater than the current Marketplace version. For local builds,
+update the Identity version and ReleaseNotes URL in `source.extension.vsixmanifest`
+and synchronize `Vsix.Version` in `source.extension.cs`. Both assembly attributes
+use this constant. After merging the changes into main, tag the same version
+from a clean checkout. For example, to release 3.4.0 run the following commands.
 
 ```sh
 git fetch origin main
-git tag -a v3.2.0 FETCH_HEAD -m "AI Studio 3.2.0"
-git push origin refs/tags/v3.2.0
+git tag -a v3.4.0 FETCH_HEAD -m "AI Studio 3.4.0"
+git push origin refs/tags/v3.4.0
 ```
 
 Only new stable tags with three numeric components are eligible. The commit

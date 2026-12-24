@@ -27,7 +27,7 @@ namespace AI_Studio.Helpers
         {
             _model = model;
             _apiKey = apiKey;
-            _completionsUrl = NormalizeEndpoint(endpoint);
+            _completionsUrl = ModelCatalog.AzureRoot(endpoint) + "/chat/completions";
         }
 
         public async Task<ChatResponse> GetResponseAsync(
@@ -105,35 +105,6 @@ namespace AI_Studio.Helpers
             }
 
             return request;
-        }
-
-        private static string NormalizeEndpoint(string endpoint)
-        {
-            if (string.IsNullOrWhiteSpace(endpoint))
-                throw new ArgumentException(
-                    "Azure AI endpoint is missing. Use a base URL like https://<resource>.openai.azure.com/openai/v1/.");
-
-            var baseUrl = endpoint.Trim();
-            if (baseUrl.IndexOf("api.openai.com", StringComparison.OrdinalIgnoreCase) >= 0)
-                throw new ArgumentException(
-                    "Azure AI provider requires an Azure endpoint like https://<resource>.openai.azure.com/openai/v1/.");
-
-            const string chatCompletionsSuffix = "/chat/completions";
-            if (baseUrl.EndsWith(chatCompletionsSuffix, StringComparison.OrdinalIgnoreCase))
-                baseUrl = baseUrl.Substring(0, baseUrl.Length - chatCompletionsSuffix.Length);
-
-            baseUrl = baseUrl.TrimEnd('/');
-            if (!baseUrl.EndsWith("/openai/v1", StringComparison.OrdinalIgnoreCase))
-            {
-                if (baseUrl.EndsWith("/openai", StringComparison.OrdinalIgnoreCase))
-                    baseUrl += "/v1";
-                else if (baseUrl.EndsWith("/v1", StringComparison.OrdinalIgnoreCase))
-                    baseUrl = baseUrl.Substring(0, baseUrl.Length - 3) + "/openai/v1";
-                else
-                    baseUrl += "/openai/v1";
-            }
-
-            return baseUrl + "/chat/completions";
         }
 
         private static async Task ThrowIfFailedAsync(HttpResponseMessage response)

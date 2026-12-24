@@ -45,6 +45,10 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Helpers\ChatHistory.cs" />
+    <Compile Include="OutputToolWindowControl.History.cs" />
+    <Compile Include="Helpers\ModelCatalog.cs" />
+    <Compile Include="ModelPicker.cs" />
     <Compile Include="Commands\ProductivityCommands.cs" />
     <Compile Include="Prompts\Productivity.cs" />
     <Compile Include="Prompts\CommandPrompts.cs" />

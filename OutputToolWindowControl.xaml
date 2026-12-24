@@ -12,7 +12,6 @@
             <Setter Property="Background" Value="{DynamicResource VsBrush.CommandBarGradientBegin}" />
             <Setter Property="BorderBrush" Value="{DynamicResource VsBrush.CommandBarBorder}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="14,6" />
             <Setter Property="MinHeight" Value="32" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -22,7 +21,8 @@
                         <Border x:Name="Root" CornerRadius="4"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}">
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                         </Border>
@@ -42,6 +42,34 @@
             </Setter>
         </Style>
 
+        <Style x:Key="ChatToolbarButton" TargetType="Button" BasedOn="{StaticResource VsButton}">
+            <Setter Property="Margin" Value="3" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="MinWidth" Value="86" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="BorderBrush" Value="{DynamicResource VsBrush.ToolWindowBorder}" />
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource VsBrush.WindowText}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ChatToolbarIcon" TargetType="Path">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Stroke" Value="{DynamicResource VsBrush.WindowText}" />
+            <Setter Property="StrokeThickness" Value="1.4" />
+            <Setter Property="StrokeLineJoin" Value="Round" />
+            <Setter Property="StrokeStartLineCap" Value="Round" />
+            <Setter Property="StrokeEndLineCap" Value="Round" />
+        </Style>
+
         <Style x:Key="VsInputBorder" TargetType="Border">
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Background" Value="{DynamicResource VsBrush.Window}" />
@@ -53,12 +81,41 @@
 
     <Grid Background="{DynamicResource VsBrush.Window}">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <Border BorderBrush="{DynamicResource VsBrush.ToolWindowBorder}" BorderThickness="0,0,0,1">
+            <WrapPanel Margin="9,5" UseLayoutRounding="True">
+                <Button x:Name="NewChatButton" Style="{StaticResource ChatToolbarButton}"
+                        AutomationProperties.Name="New chat" ToolTip="Start a new chat">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource ChatToolbarIcon}" Data="M 8,2 L 8,14 M 2,8 L 14,8" />
+                        <TextBlock VerticalAlignment="Center" Text="New chat" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="HistoryButton" Style="{StaticResource ChatToolbarButton}"
+                        AutomationProperties.Name="History" ToolTip="Open previous chats from this session">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource ChatToolbarIcon}"
+                              Data="M 2,6 A 6.3,6.3 0 1 1 2.5,11 M 1.5,2.5 L 1.5,6.5 5.5,6.5 M 8,4.5 L 8,8 10.5,9.5" />
+                        <TextBlock VerticalAlignment="Center" Text="History" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="ModelsButton" Style="{StaticResource ChatToolbarButton}"
+                        AutomationProperties.Name="Models" ToolTip="Test the current connection and select a model">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource ChatToolbarIcon}"
+                              Data="M 8,1.5 L 15,5 8,8.5 1,5 Z M 1,8 L 8,11.5 15,8 M 1,11 L 8,14.5 15,11" />
+                        <TextBlock VerticalAlignment="Center" Text="Models" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+        </Border>
+
         <!-- Content area -->
-        <Grid Grid.Row="0">
+        <Grid Grid.Row="1">
 
             <!-- Native WPF conversation list — no browser, no COM, no freeze -->
             <ScrollViewer x:Name="ConversationScroll"
@@ -92,7 +149,7 @@
         </Grid>
 
         <!-- Input bar -->
-        <Border Grid.Row="1"
+        <Border Grid.Row="2"
                 Background="{DynamicResource VsBrush.ToolWindowBackground}"
                 BorderThickness="1,1,0,0"
                 BorderBrush="{DynamicResource VsBrush.ToolWindowBorder}"
@@ -123,10 +180,25 @@
                 <Button x:Name="SendButton"
                         Grid.Column="1"
                         Margin="8,0,0,0"
-                        MinWidth="70"
                         VerticalAlignment="Center"
                         Content="Send"
-                        Style="{StaticResource VsButton}" />
+                        Style="{StaticResource ChatToolbarButton}">
+                    <Button.ContentTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Path x:Name="ActionIcon" Style="{StaticResource ChatToolbarIcon}"
+                                      Data="M 1.5,6 L 14.5,1.5 10,14.5 7,9 Z M 7,9 L 14.5,1.5" />
+                                <TextBlock VerticalAlignment="Center" Text="{Binding}" />
+                            </StackPanel>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding}" Value="Stop">
+                                    <Setter TargetName="ActionIcon" Property="Data" Value="M 3,3 H 13 V 13 H 3 Z" />
+                                    <Setter TargetName="ActionIcon" Property="Fill" Value="{DynamicResource VsBrush.WindowText}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </Button.ContentTemplate>
+                </Button>
             </Grid>
         </Border>
     </Grid>

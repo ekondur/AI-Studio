@@ -7,12 +7,16 @@ AI Studio is a Visual Studio 2022, 2026 extension that adds AI-assisted code gen
 - [Download from Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ekondur.AI-Studio)
 - [Report an issue or request a feature](https://github.com/ekondur/AI-Studio/issues)
 
+![AI Studio commands in the Visual Studio editor context menu, including Git drafts and code review](docs/images/editor-menu.png)
+
 ## Table of Contents
 
 - [Highlights](#highlights)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
+- [Provider Setup](#provider-setup)
+- [Chat history and models](#chat-history-and-models)
 - [Command Cheat Sheet](#command-cheat-sheet)
 - [Feature Walkthrough](#feature-walkthrough)
 - [Configuration](#configuration)
@@ -66,6 +70,8 @@ Refactor → Chat
 ## Provider Setup
 
 AI Studio supports four providers out of the box. Switch between them at any time under `Tools > Options > AI Studio > General`.
+
+![General settings for the AI provider, endpoint, masked API key and language model](docs/images/general-settings.png)
 
 ### OpenAI
 
@@ -128,6 +134,33 @@ Pull a model first with `ollama pull llama3.2`, then start Ollama before using A
 
 Select `OpenAI` as the provider and change the **API Endpoint** to your private or self-hosted URL (e.g. `https://llm.internal/api/v1`). Enter the API key issued by that gateway and set the appropriate model name.
 
+## Chat history and models
+
+Use the toolbar at the top of Chat to switch conversations or models.
+
+![AI Studio Response toolbar with New chat, History and Models](docs/images/chat-toolbar.png)
+
+```text
+Chat
+├── New chat   Start fresh and keep the previous chat in memory
+├── History    Open, delete or clear previous chats
+└── Models     Test the connection, choose a model or enter its name
+```
+
+### Session history
+
+Starting another command or a new chat keeps up to 20 previous conversations in memory, newest first. **History** restores messages, drafts and the original command context, including any source code or Git diff. Opening a conversation sends nothing. A follow-up or regeneration sends the restored context to the **currently configured provider and model**. Review your settings before switching providers.
+
+Switching chats stops the current request. Incomplete command streams are discarded. An interrupted follow-up returns to the input box as a draft. To apply code from a restored conversation, run the command again against the current editor selection.
+
+**Clear history** removes previous chats and keeps the active one open. To remove everything, choose **New chat** first and then clear history. AI Studio writes no chat history to disk. Closing the Visual Studio instance ends the session.
+
+### Connection test and model selection
+
+Configure the provider, endpoint and credentials under `Tools > Options > AI Studio > General`. Open **Models** and check the destination before choosing **Test connection and list models**. The test requests the model catalog without sending a prompt or source code. It uses HTTPS or loopback HTTP and does not follow redirects.
+
+A successful list request confirms access to the catalog. Individual models may have different permissions or lack chat support. If discovery is unavailable, type a chat model or Azure deployment name manually. **Save model** updates the global Language Model setting for future requests. **Cancel** leaves it unchanged.
+
 ## Review context menu responses in Chat
 
 All context menu commands show their responses in the Chat window first. No setting is required, and files stay unchanged until you choose to apply a result. This works with every provider, including local Ollama.
@@ -175,6 +208,8 @@ The diff covers the repository, including removed lines. Unsaved buffers and unt
 ### Build diagnostics
 
 Select one entry with a source file and line in **View → Error List**. Right-click to explain or fix it. AI Studio opens the location and sends the diagnostic and containing C# method, falling back to the line. Rebuild first if the diagnostic is stale. Inspect the proposed diff before applying and rebuild to verify the fix. The optional **Use C# Project Context** setting also applies to diagnostics and Review Selection.
+
+![Visual Studio Error List context menu with AI Studio: Explain Build Error and AI Studio: Fix Build Error](docs/images/build-diagnostics.png)
 
 ### Regenerate
 
@@ -260,6 +295,8 @@ The selected code, collected production dependencies and test infrastructure sou
 
 Configure test generation under `Tools > Options > AI Studio > Unit Test`.
 
+![Unit Test settings for existing test context and preferred testing frameworks](docs/images/unit-test-settings.png)
+
 - **Use Existing Test Context** enables solution-aware reference collection (on by default).
 - **Preferred Test Project** optionally restricts discovery to an exact loaded project name, such as `MyApp.UnitTests`. This helps separate unit and integration test infrastructure. A missing or unrelated project is reported rather than silently replaced.
 - **Unit Testing Framework**, **Isolation Framework**, **Test/Dummy Data Framework** and **Assertion Framework** are fallback preferences when the selected project's examples do not establish a convention.
@@ -282,6 +319,8 @@ Tools → Options → AI Studio
   - Set **Response Language**, **Code Comments Language** and **Documentation Language** independently. Leave them empty to follow the request and source conventions.
   - Choose **Explanation Detail**, **Comment Density** and **Refactoring Level**. Defaults are Standard, Standard and Conservative.
   - **Use C# Project Context** is off by default. Enabling it sends additional source, including unsaved edits and related declarations, to your provider for Code It, Refactor and Explain. Other analysis and test commands retain their own collection rules.
+
+  ![Commands settings for prompts, languages, C# project context and response style](docs/images/command-settings.png)
 
 - **Unit Test**
   - Configure existing-test discovery, a preferred test project, fallback frameworks and reusable custom instructions.

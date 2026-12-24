@@ -46,6 +46,9 @@ namespace AI_Studio
         {
             InitializeComponent();
             Loaded += OnLoaded;
+            HistoryButton.Click += ShowHistory;
+            ModelsButton.Click += (_, _) => _ = ThreadHelper.JoinableTaskFactory.RunAsync(ModelPicker.ShowAsync);
+            NewChatButton.Click += (_, _) => _ = ThreadHelper.JoinableTaskFactory.RunAsync(ResetChatAsync);
             SendButton.Click += OnSendButtonClick;
             PromptInput.KeyDown += PromptInput_KeyDown;
             PreviewKeyDown += OnPreviewKeyDown;
@@ -95,6 +98,7 @@ namespace AI_Studio
         internal async System.Threading.Tasks.Task<int> BeginStreamingAsync(List<ChatMessage> messages, PendingEditorChange pendingChange)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            ArchiveCurrent();
             CancelActiveRequest();
             var conversationGeneration = ++_conversationGeneration;
             _streamingCts = null;
@@ -118,6 +122,13 @@ namespace AI_Studio
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
 
+            SwitchChat(null);
+        }
+
+        private void SwitchChat(SavedChat chat)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            ArchiveCurrent();
             CancelActiveRequest();
             _conversationGeneration++;
             _streamingCts = null;
@@ -129,7 +140,16 @@ namespace AI_Studio
             _commandStreaming = false;
             _showLoadingBubble = false;
             _streamingBubble = null;
-            PromptInput.Text = string.Empty;
+            if (chat != null)
+            {
+                _conversation.AddRange(chat.Messages);
+                _commandContext.AddRange(chat.Context);
+                if (_commandContext.Count > 0)
+                {
+                    _commandResponse = _conversation.FirstOrDefault();
+                }
+                PromptInput.Text = chat.Draft;
+            }
             PromptInput.IsEnabled = true;
             SetSendButtonMode();
             RebuildPanel();
