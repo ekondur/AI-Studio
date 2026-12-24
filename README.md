@@ -71,6 +71,8 @@ Refactor → Chat
 
 AI Studio supports four providers out of the box. Switch between them at any time under `Tools > Options > AI Studio > General`.
 
+![General settings for the AI provider, endpoint, masked API key and language model](docs/images/general-settings.png)
+
 ### OpenAI
 
 | Setting | Value |
@@ -293,6 +295,8 @@ The selected code, collected production dependencies and test infrastructure sou
 
 Configure test generation under `Tools > Options > AI Studio > Unit Test`.
 
+![Unit Test settings for existing test context and preferred testing frameworks](docs/images/unit-test-settings.png)
+
 - **Use Existing Test Context** enables solution-aware reference collection (on by default).
 - **Preferred Test Project** optionally restricts discovery to an exact loaded project name, such as `MyApp.UnitTests`. This helps separate unit and integration test infrastructure. A missing or unrelated project is reported rather than silently replaced.
 - **Unit Testing Framework**, **Isolation Framework**, **Test/Dummy Data Framework** and **Assertion Framework** are fallback preferences when the selected project's examples do not establish a convention.
@@ -315,6 +319,8 @@ Tools → Options → AI Studio
   - Set **Response Language**, **Code Comments Language** and **Documentation Language** independently. Leave them empty to follow the request and source conventions.
   - Choose **Explanation Detail**, **Comment Density** and **Refactoring Level**. Defaults are Standard, Standard and Conservative.
   - **Use C# Project Context** is off by default. Enabling it sends additional source, including unsaved edits and related declarations, to your provider for Code It, Refactor and Explain. Other analysis and test commands retain their own collection rules.
+
+  ![Commands settings for prompts, languages, C# project context and response style](docs/images/command-settings.png)
 
 - **Unit Test**
   - Configure existing-test discovery, a preferred test project, fallback frameworks and reusable custom instructions.
