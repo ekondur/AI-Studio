@@ -13,6 +13,11 @@ namespace AI_Studio
         internal static bool Confirm(List<ChatMessage> messages, General options, int masked, string project = null,
             string selection = null, string context = null)
         {
+            if (!options.ShowRequestPreview)
+            {
+                return true;
+            }
+
             ThreadHelper.ThrowIfNotOnUIThread();
             var panel = new DockPanel { Margin = new Thickness(12) };
             var dialog = new DialogWindow

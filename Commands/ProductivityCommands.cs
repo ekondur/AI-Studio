@@ -81,7 +81,7 @@ namespace AI_Studio
             return (view, $"{Path.GetFileName(path)}:{line + 1}:{column + 1} {code} {message}");
         }
 
-        internal static string SelectDiff(string file, PromptKind kind, string provider)
+        internal static string SelectDiff(string file, PromptKind kind, General options)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (string.IsNullOrWhiteSpace(file))
@@ -109,7 +109,8 @@ namespace AI_Studio
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontFamily = new System.Windows.Media.FontFamily("Consolas")
             };
             var load = new Button { Content = "Load diff" };
-            var send = new Button { Content = "Review request for " + provider, IsEnabled = false };
+            var action = options.ShowRequestPreview ? "Review request for " : "Send to ";
+            var send = new Button { Content = action + options.Provider, IsEnabled = false };
             var files = new ListBox { MaxHeight = 164 };
             var all = new CheckBox { Content = "Select all files", IsEnabled = false };
             var stats = new Label();

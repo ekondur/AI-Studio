@@ -76,7 +76,7 @@ namespace AI_Studio
                 }
                 if (git)
                 {
-                    diff = ProductivityInput.SelectDiff(docView?.FilePath, Kind, generalOptions.Provider.ToString());
+                    diff = ProductivityInput.SelectDiff(docView?.FilePath, Kind, generalOptions);
                     if (diff == null)
                     {
                         await EndStatusOnceAsync();

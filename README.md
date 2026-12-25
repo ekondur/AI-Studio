@@ -58,7 +58,7 @@ AI Studio is a Visual Studio 2022, 2026 extension that adds AI-assisted code gen
 
 1. Choose a [provider](#provider-setup) and obtain an API key if required.
 2. Open `Tools > Options > AI Studio > General`. Set **AI Provider** and **Language Model**, then enter the endpoint and key your provider requires.
-3. Select a method in the editor, right-click and choose `AI Studio > Refactor`. Review the request, send it and inspect the response in Chat.
+3. Select a method in the editor, right-click and choose `AI Studio > Refactor`. Inspect the response in Chat.
 
 ```text
 Refactor → Chat
@@ -137,13 +137,13 @@ Select `OpenAI` as the provider and change the **API Endpoint** to your private 
 
 ## Review requests and protect sensitive data
 
-Before sending a command, chat message or regenerated request, AI Studio shows the provider, model and estimated input size. Inspect **Selection / diff** and **Additional context** when available. **Full request** shows the text for each role, including earlier messages and project preferences. Choose **Cancel** to leave the request unsent. The estimate uses one token per four UTF-8 bytes, rounded up. Actual usage depends on the model and request format.
+Requests are sent without a review dialog by default. Enable **Show Request Preview** under `Tools > Options > AI Studio > General` to review commands, chat messages and regenerated requests before sending. The dialog shows the provider, model and estimated input size. Inspect **Selection / diff** and **Additional context** when available. **Full request** shows the text for each role, including earlier messages and project preferences. Choose **Cancel** to leave the request unsent. The estimate uses one token per four UTF-8 bytes, rounded up. Actual usage depends on the model and request format.
 
-AI Studio replaces detected secrets with `[REDACTED]` before sending. Checks include common API keys, bearer tokens, password assignments, connection strings and private key blocks. An entire assignment line may be masked. Review the result carefully. Detection can miss unusual formats or hide harmless examples. Editor actions are unavailable when the selected source was masked or the proposed code contains a redaction marker.
+Even with the preview off, AI Studio replaces detected secrets with `[REDACTED]` before sending. Checks include common API keys, bearer tokens, password assignments, connection strings and private key blocks. An entire assignment line may be masked. Review the result carefully. Detection can miss unusual formats or hide harmless examples. Editor actions are unavailable when the selected source was masked or the proposed code contains a redaction marker.
 
 ### Project instructions
 
-For a document with a loaded Roslyn project, place a UTF-8 `.aistudio.md` file next to the project file (16 KiB maximum). For example, add `Use our existing Result<T> type for validation errors.` In the command preview, select **Include project instructions** and review the full request. Inclusion is off by default. Only include trusted instructions. They become part of that conversation and remain available to follow-ups.
+For a document with a loaded Roslyn project, place a UTF-8 `.aistudio.md` file next to the project file (16 KiB maximum). For example, add `Use our existing Result<T> type for validation errors.` Enable **Show Request Preview**, then in the command preview select **Include project instructions** and review the full request. Inclusion is off by default. Only include trusted instructions. They become part of that conversation and remain available to follow-ups.
 
 ## Chat history and models
 
@@ -216,7 +216,7 @@ Open a saved file in the repository and right-click in the editor. Choose **AI S
 - **Tracked changes vs HEAD** includes staged and unstaged changes to tracked files. This is the review default.
 - **Branch changes vs merge base** compares the current commit with its common ancestor with the specified base. PR drafts default to `origin/main`. Fetch the base first if needed.
 
-The diff covers the repository, including removed lines. Unsaved buffers and untracked files are excluded. Select individual files or use **Select all files**. The first preview is local and may show raw secrets. Choose **Review request** to check the masked selection before sending. Local diffs can contain up to 1,048,576 characters. If the diff exceeds 48,000 characters, files start unchecked. Select a nonempty subset within that limit. No Git changes, commits or pull requests are made by these commands.
+The diff covers the repository, including removed lines. Unsaved buffers and untracked files are excluded. Select individual files or use **Select all files**. The first preview is local and may show raw secrets. Choose **Send to** to submit the selection. With **Show Request Preview** enabled, choose **Review request** to check the masked selection before sending. Local diffs can contain up to 1,048,576 characters. If the diff exceeds 48,000 characters, files start unchecked. Select a nonempty subset within that limit. No Git changes, commits or pull requests are made by these commands.
 
 ### Build diagnostics
 

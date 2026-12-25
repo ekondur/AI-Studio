@@ -22,6 +22,8 @@ Chat tests cover bounded history, context copies, interrupted drafts and deletio
 
 The test executable checks Git patch boundaries, local size limits, masking, estimates, instruction files and Markdown export.
 
+- With fresh settings, verify **Show Request Preview** is off. Run a command, send a chat and regenerate. Verify no review dialog appears. Check masking with a synthetic value and a local provider. The Git file picker should still show **Send to**.
+- Enable **Show Request Preview** in General and repeat. Verify the dialog appears for all three paths and Cancel sends nothing.
 - Load two Git changes. Deselect one, verify the preview excludes its contents, then deselect both and verify review is disabled.
 - Use a synthetic password assignment in a selection and verify the full request hides the value. Cancel and verify no provider request was sent. Send the masked selection and verify editor replacement is disabled.
 - Put a short preference in .aistudio.md beside the project. Check and uncheck inclusion, verifying the full request and estimate change.
