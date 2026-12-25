@@ -7,7 +7,7 @@ AI Studio is a Visual Studio 2022, 2026 extension that adds AI-assisted code gen
 - [Download from Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ekondur.AI-Studio)
 - [Report an issue or request a feature](https://github.com/ekondur/AI-Studio/issues)
 
-![AI Studio commands in the Visual Studio editor context menu, including Git drafts and code review](docs/images/editor-menu.png)
+![AI Studio commands in the Visual Studio editor context menu, with New Chat first, followed by coding and Git commands](docs/images/editor-menu.png)
 
 ## Table of Contents
 
@@ -72,7 +72,7 @@ Refactor → Chat
 
 AI Studio supports four providers out of the box. Switch between them at any time under `Tools > Options > AI Studio > General`.
 
-![General settings for the AI provider, endpoint, masked API key and language model](docs/images/general-settings.png)
+![General settings for the AI provider, endpoint, masked API key, language model and Show Request Preview set to False](docs/images/general-settings.png)
 
 ### OpenAI
 
@@ -139,6 +139,8 @@ Select `OpenAI` as the provider and change the **API Endpoint** to your private 
 
 Requests are sent without a review dialog by default. Enable **Show Request Preview** under `Tools > Options > AI Studio > General` to review commands, chat messages and regenerated requests before sending. The dialog shows the provider, model and estimated input size. Inspect **Selection / diff** and **Additional context** when available. **Full request** shows the text for each role, including earlier messages and project preferences. Choose **Cancel** to leave the request unsent. The estimate uses one token per four UTF-8 bytes, rounded up. Actual usage depends on the model and request format.
 
+![Review request showing the estimated input tokens, a masking warning and the selected code](docs/images/request-preview.png)
+
 Even with the preview off, AI Studio replaces detected secrets with `[REDACTED]` before sending. Checks include common API keys, bearer tokens, password assignments, connection strings and private key blocks. An entire assignment line may be masked. Review the result carefully. Detection can miss unusual formats or hide harmless examples. Editor actions are unavailable when the selected source was masked or the proposed code contains a redaction marker.
 
 ### Project instructions
@@ -147,9 +149,9 @@ For a document with a loaded Roslyn project, place a UTF-8 `.aistudio.md` file n
 
 ## Chat history and models
 
-Use the toolbar at the top of Chat to switch conversations or models.
+Use the toolbar at the top of Chat to switch conversations or models, or export the current chat as Markdown.
 
-![AI Studio Response toolbar with New chat, History and Models](docs/images/chat-toolbar.png)
+![AI Studio Response toolbar with New chat, History, Models and Export](docs/images/chat-toolbar.png)
 
 ```text
 Chat
@@ -170,6 +172,8 @@ Switching chats stops the current request. Incomplete command streams are discar
 ### Connection test and model selection
 
 Configure the provider, endpoint and credentials under `Tools > Options > AI Studio > General`. Open **Models** and check the destination before choosing **Test connection and list models**. The test requests the model catalog without sending a prompt or source code. It uses HTTPS or loopback HTTP and does not follow redirects.
+
+![Language model dropdown showing available OpenAI models](docs/images/model-selection.png)
 
 A successful list request confirms access to the catalog. Individual models may have different permissions or lack chat support. If discovery is unavailable, type a chat model or Azure deployment name manually. **Save model** updates the global Language Model setting for future requests. **Cancel** leaves it unchanged.
 
@@ -210,7 +214,9 @@ Editor actions accept raw code or a single complete fenced block. Mixed or incom
 
 ### Git drafts and review
 
-Open a saved file in the repository and right-click in the editor. Choose **AI Studio** and a Git command. Git must be available on PATH. Choose a scope and click **Load diff**.
+Open a saved file in the repository and right-click in the editor. Choose **AI Studio > Review Git Changes** to open **Review Git context**. **Generate Commit Message** and **Generate PR Description** open the same dialog with different defaults. Git must be available on PATH. Choose a scope and click **Load diff**.
+
+![Review Git context with Tracked changes vs HEAD selected, Load diff and Select all files](docs/images/git-context.png)
 
 - **Staged changes** compares the index with HEAD. This is the commit draft default.
 - **Tracked changes vs HEAD** includes staged and unstaged changes to tracked files. This is the review default.
