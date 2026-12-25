@@ -13,7 +13,7 @@ namespace AI_Studio
         internal const string Marker = "[REDACTED]";
         private static readonly Regex Sensitive = new Regex(
             @"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|\z)" +
-            @"|\b(?:api[-_ ]?key|password|pwd|(?:access|refresh|auth|id)?[-_ ]?token|(?:client[-_ ]?)?secret|connection[-_ ]?string|accountkey|sharedaccesssignature|authorization)[""']?[^\S\r\n]*[:=][^\r\n]*" +
+            @"|\b(?:[a-z0-9]+[_-]){0,6}(?:api[-_ ]?key|password|pwd|(?:access|refresh|auth|id)?[-_ ]?token|(?:client[-_ ]?)?secret|connection[-_ ]?strings?|accountkey|sharedaccesssignature|authorization)[""']?[^\S\r\n]*[:=][^\r\n]*" +
             @"|\bBearer[ \t]+[\w.~+/=-]+|\b(?:sk-|gh[pousr]_|github_pat_|AKIA|AIza)[\w-]{12,}" +
             @"|\b[a-z][a-z0-9+.-]{1,20}://[^\s/:@]+:[^\s@]+@",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));

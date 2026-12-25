@@ -28,6 +28,8 @@ internal static class PromptTests
         Require(privacy.Count == 7 && !masked.Contains(key) && !masked.Contains("example") &&
             !masked.Contains("old-value") && !masked.Contains("material"), "Mask sensitive values across added and removed lines");
         Require(masked.Contains("public int Sum() => 1;") && privacy.Mask(masked) == masked, "Preserve other lines");
+        Require(!privacy.Mask("OPENAI_API_KEY=fixture\nDB_PASSWORD=fixture\nSERVICE_ACCESS_TOKEN=fixture").Contains("fixture"),
+            "Mask prefixed environment variables");
         Require(RequestPrivacy.Estimate("abcd") == 1 && RequestPrivacy.Estimate("abcde") == 2, "Token estimate");
         var markdown = RequestPrivacy.Export([
             new ChatMessage(ChatRole.System, "internal"),
