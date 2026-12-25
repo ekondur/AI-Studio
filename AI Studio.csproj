@@ -45,6 +45,8 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="RequestPreview.cs" />
+    <Compile Include="Prompts/RequestPrivacy.cs" />
     <Compile Include="Helpers\ChatHistory.cs" />
     <Compile Include="OutputToolWindowControl.History.cs" />
     <Compile Include="Helpers\ModelCatalog.cs" />

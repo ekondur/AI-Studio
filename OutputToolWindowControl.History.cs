@@ -9,6 +9,29 @@ namespace AI_Studio
     {
         private readonly ChatHistory _history = new ChatHistory();
 
+        private void ExportChat(object sender, RoutedEventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var picker = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = "Export visible messages — review before sharing",
+                Filter = "Markdown (*.md)|*.md", DefaultExt = ".md",
+                FileName = $"AI-Studio-{DateTime.Now:yyyyMMdd-HHmmss}.md"
+            };
+            if (picker.ShowDialog() != true)
+            {
+                return;
+            }
+            try
+            {
+                System.IO.File.WriteAllText(picker.FileName, RequestPrivacy.Export(_conversation));
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                System.Windows.MessageBox.Show("Could not save the chat. Check the destination and permissions.", "AI Studio");
+            }
+        }
+
         private void ArchiveCurrent()
         {
             ThreadHelper.ThrowIfNotOnUIThread();

@@ -16,9 +16,35 @@ internal static class PromptTests
             throw new InvalidOperationException(failure);
     }
 
+    private static void CheckPrivacy()
+    {
+        var key = "fixture" + "-credential";
+        var privacy = new RequestPrivacy(key);
+        var input = "+ApiKey = \"" + key + "\"\n-password: old-value\n" +
+            "Authorization: Bearer example\nServer=db;Pwd=example;\n" +
+            "-----BEGIN PRIVATE KEY-----\nmaterial\n-----END PRIVATE KEY-----\n" +
+            "https://name:example@host/path\n" + key + "\npublic int Sum() => 1;";
+        var masked = privacy.Mask(input);
+        Require(privacy.Count == 7 && !masked.Contains(key) && !masked.Contains("example") &&
+            !masked.Contains("old-value") && !masked.Contains("material"), "Mask sensitive values across added and removed lines");
+        Require(masked.Contains("public int Sum() => 1;") && privacy.Mask(masked) == masked, "Preserve other lines");
+        Require(RequestPrivacy.Estimate("abcd") == 1 && RequestPrivacy.Estimate("abcde") == 2, "Token estimate");
+        var markdown = RequestPrivacy.Export([
+            new ChatMessage(ChatRole.System, "internal"),
+            new ChatMessage(ChatRole.User, "question"),
+            new ChatMessage(ChatRole.Assistant, "answer")]);
+        Require(!markdown.Contains("internal") && markdown.Contains("## You\n\nquestion") &&
+            markdown.Contains("## AI Studio\n\nanswer"), "Visible messages only");
+        var parts = GitDiff.SplitFiles("diff --git a/first b/first\n+diff --git a/fake b/fake\n" +
+            "diff --git a/second file b/second file\n-old\n+new\n");
+        Require(parts.Count == 2 && parts[0].Contains("fake") && !parts[1].Contains("first"), "Split on real file boundaries");
+        Console.WriteLine("PASS Privacy masks, Markdown export, token estimate and Git file boundaries");
+    }
+
     internal static async Task RunAsync()
     {
-        await ChatToolsTests.RunAsync();
+        CheckPrivacy();
+        await AI_Studio.Tests.ChatToolsTests.RunAsync();
         var preferences = new PromptPreferences
         {
             ResponseLanguage = "Turkish",
@@ -153,6 +179,19 @@ internal static class PromptTests
         try
         {
             string path = System.IO.Path.Combine(directory.FullName, "example.txt");
+            var notes = System.IO.Path.Combine(directory.FullName, ".aistudio.md");
+            await System.IO.File.WriteAllTextAsync(notes, "Prefer immutable types.");
+            Require(RequestPrivacy.ReadInstructions(notes) == "Prefer immutable types.", "Read project instructions");
+            await System.IO.File.WriteAllTextAsync(notes, new string('a', 16385));
+            try
+            {
+                RequestPrivacy.ReadInstructions(notes);
+                throw new InvalidOperationException("Accepted oversized instructions");
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("16 KiB"))
+            {
+                Console.WriteLine("PASS Project instructions and file size limit");
+            }
             Git(FixtureStep.Init);
             await System.IO.File.WriteAllTextAsync(path, "base");
             Git(FixtureStep.Stage);
@@ -170,6 +209,9 @@ internal static class PromptTests
             Require(staged.Contains("+staged") && !staged.Contains("working"), "Index only");
             Require(working.Contains("+working") && branch.Contains("+committed") && !branch.Contains("working"), "Diff scope");
             await ExpectFailure(DiffScope.Branch, "--output=bad", "base branch");
+            await System.IO.File.WriteAllTextAsync(path, new string('a', GitDiff.SelectionLimit + 1));
+            var large = await GitDiff.ReadAsync(directory.FullName, DiffScope.WorkingTree, "");
+            Require(large.Length > GitDiff.SelectionLimit, "Load large diffs for local selection");
             await System.IO.File.WriteAllTextAsync(path, new string('a', GitDiff.Limit + 1));
             await ExpectFailure(DiffScope.WorkingTree, "", "exceeds");
             Console.WriteLine("PASS Git diff scopes, empty and oversized diffs, branch validation");

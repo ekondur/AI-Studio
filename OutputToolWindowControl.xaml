@@ -111,6 +111,13 @@
                         <TextBlock VerticalAlignment="Center" Text="Models" />
                     </StackPanel>
                 </Button>
+                <Button x:Name="ExportButton" Style="{StaticResource ChatToolbarButton}" IsEnabled="False"
+                        AutomationProperties.Name="Export chat" ToolTip="Save visible messages as Markdown">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource ChatToolbarIcon}" Data="M 8,1 V 11 M 4,7 L 8,11 12,7 M 2,11 V 14 H 14 V 11" />
+                        <TextBlock VerticalAlignment="Center" Text="Export" />
+                    </StackPanel>
+                </Button>
             </WrapPanel>
         </Border>
 
