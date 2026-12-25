@@ -80,7 +80,7 @@
                 </Strings>
             </Button>
 
-			<Button guid="AI_Studio" id="AddUnitTests" priority="0x0000" type="Button">
+			<Button guid="AI_Studio" id="AddUnitTests" priority="0x0001" type="Button">
 					  <Icon guid="ImageCatalogGuid" id="AddTest" />
 				<CommandFlag>IconIsMoniker</CommandFlag>
 				<Strings>
@@ -88,7 +88,7 @@
 					<LocCanonicalName>.AI_Studio.AddUnitTests</LocCanonicalName>
 				</Strings>
 			</Button>
-			<Button guid="AI_Studio" id="AddSummary" priority="0x0001" type="Button">
+			<Button guid="AI_Studio" id="AddSummary" priority="0x0002" type="Button">
 				<Icon guid="ImageCatalogGuid" id="AddDictionary" />
 				<CommandFlag>IconIsMoniker</CommandFlag>
 				<Strings>
@@ -96,7 +96,7 @@
 					<LocCanonicalName>.AI_Studio.AddSummary</LocCanonicalName>
 				</Strings>
 			</Button>
-			<Button guid="AI_Studio" id="AddComments" priority="0x0002" type="Button">
+			<Button guid="AI_Studio" id="AddComments" priority="0x0003" type="Button">
 				<Icon guid="ImageCatalogGuid" id="AddComment" />
 				<CommandFlag>IconIsMoniker</CommandFlag>
 				<Strings>
@@ -104,7 +104,7 @@
 					<LocCanonicalName>.AI_Studio.AddComments</LocCanonicalName>
 				</Strings>
 			</Button>
-			<Button guid="AI_Studio" id="Refactor" priority="0x0003" type="Button">
+			<Button guid="AI_Studio" id="Refactor" priority="0x0004" type="Button">
 				<Icon guid="ImageCatalogGuid" id="Refactoring" />
 				<CommandFlag>IconIsMoniker</CommandFlag>
 				<Strings>
@@ -112,7 +112,7 @@
 					<LocCanonicalName>.AI_Studio.Refactor</LocCanonicalName>
 				</Strings>
 			</Button>
-			<Button guid="AI_Studio" id="Explain" priority="0x0004" type="Button">
+			<Button guid="AI_Studio" id="Explain" priority="0x0005" type="Button">
 				<Icon guid="ImageCatalogGuid" id="DescriptionViewer" />
 				<CommandFlag>IconIsMoniker</CommandFlag>
 				<Strings>
@@ -120,7 +120,7 @@
 					<LocCanonicalName>.AI_Studio.Explain</LocCanonicalName>
 				</Strings>
 			</Button>
-			<Button guid="AI_Studio" id="CodeIt" priority="0x0005" type="Button">
+			<Button guid="AI_Studio" id="CodeIt" priority="0x0006" type="Button">
 				<Icon guid="ImageCatalogGuid" id="CodeDefinitionWindow" />
 				<CommandFlag>IconIsMoniker</CommandFlag>
 				<Strings>
@@ -128,7 +128,7 @@
 					<LocCanonicalName>.AI_Studio.CodeIt</LocCanonicalName>
 				</Strings>
 			</Button>
-			<Button guid="AI_Studio" id="SecurityCheck" priority="0x0005" type="Button">
+			<Button guid="AI_Studio" id="SecurityCheck" priority="0x0007" type="Button">
 				<Icon guid="ImageCatalogGuid" id="StatusSecurityOK" />
 				<CommandFlag>IconIsMoniker</CommandFlag>
 				<Strings>
@@ -136,7 +136,7 @@
 					<LocCanonicalName>.AI_Studio.SecurityCheck</LocCanonicalName>
 				</Strings>
 			</Button>
-			<Button guid="AI_Studio" id="AnalyzePerformance" priority="0x0006" type="Button">
+			<Button guid="AI_Studio" id="AnalyzePerformance" priority="0x0008" type="Button">
 				<Icon guid="ImageCatalogGuid" id="DescriptionViewer" />
 				<CommandFlag>IconIsMoniker</CommandFlag>
 				<Strings>
@@ -144,7 +144,7 @@
 					<LocCanonicalName>.AI_Studio.AnalyzePerformance</LocCanonicalName>
 				</Strings>
 			</Button>
-			<Button guid="AI_Studio" id="NewChat" priority="0x0007" type="Button">
+			<Button guid="AI_Studio" id="NewChat" priority="0x0000" type="Button">
 				<Icon guid="ImageCatalogGuid" id="AddComment" />
 				<CommandFlag>IconIsMoniker</CommandFlag>
 				<Strings>
@@ -176,28 +176,28 @@
 		<CommandPlacement guid="AI_Studio" id="AI_CommandGroup" priority="0x0100">
 			<Parent guid="AI_Studio" id="AI_Menu" />
 		</CommandPlacement>
-		<CommandPlacement guid="AI_Studio" id="AddUnitTests" priority="0x0000">
+		<CommandPlacement guid="AI_Studio" id="AddUnitTests" priority="0x0001">
 			<Parent guid="AI_Studio" id="AI_CommandGroup" />
 		</CommandPlacement>
-		<CommandPlacement guid="AI_Studio" id="AddSummary" priority="0x0001">
+		<CommandPlacement guid="AI_Studio" id="AddSummary" priority="0x0002">
 			<Parent guid="AI_Studio" id="AI_CommandGroup" />
 		</CommandPlacement>
-		<CommandPlacement guid="AI_Studio" id="AddComments" priority="0x0002">
+		<CommandPlacement guid="AI_Studio" id="AddComments" priority="0x0003">
 			<Parent guid="AI_Studio" id="AI_CommandGroup" />
 		</CommandPlacement>
-		<CommandPlacement guid="AI_Studio" id="Refactor" priority="0x0003">
+		<CommandPlacement guid="AI_Studio" id="Refactor" priority="0x0004">
 			<Parent guid="AI_Studio" id="AI_CommandGroup" />
 		</CommandPlacement>
-		<CommandPlacement guid="AI_Studio" id="Explain" priority="0x0004">
+		<CommandPlacement guid="AI_Studio" id="Explain" priority="0x0005">
 			<Parent guid="AI_Studio" id="AI_CommandGroup" />
 		</CommandPlacement>
-		<CommandPlacement guid="AI_Studio" id="CodeIt" priority="0x0005">
+		<CommandPlacement guid="AI_Studio" id="CodeIt" priority="0x0006">
 			<Parent guid="AI_Studio" id="AI_CommandGroup" />
 		</CommandPlacement>
-		<CommandPlacement guid="AI_Studio" id="SecurityCheck" priority="0x0006">
+		<CommandPlacement guid="AI_Studio" id="SecurityCheck" priority="0x0007">
 			<Parent guid="AI_Studio" id="AI_CommandGroup" />
 		</CommandPlacement>
-		<CommandPlacement guid="AI_Studio" id="NewChat" priority="0x0007">
+		<CommandPlacement guid="AI_Studio" id="NewChat" priority="0x0000">
 			<Parent guid="AI_Studio" id="AI_CommandGroup" />
 		</CommandPlacement>
 		<CommandPlacement guid="AI_Studio" id="AnalyzePerformance" priority="0x0008">
