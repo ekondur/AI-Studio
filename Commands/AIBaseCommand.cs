@@ -76,7 +76,7 @@ namespace AI_Studio
                 }
                 if (git)
                 {
-                    diff = ProductivityInput.SelectDiff(docView?.FilePath, Kind, generalOptions.Provider.ToString());
+                    diff = ProductivityInput.SelectDiff(docView?.FilePath, Kind, generalOptions);
                     if (diff == null)
                     {
                         await EndStatusOnceAsync();
@@ -147,8 +147,7 @@ namespace AI_Studio
             var includeProject = options.UseProjectContext &&
                 (Kind == PromptKind.CodeIt || Kind == PromptKind.Refactor || Kind == PromptKind.Explain || Kind == PromptKind.ReviewSelection || diagnostic != null);
             var isCSharp = docView.TextView.TextDataModel.ContentType.IsOfType("CSharp") || contentTypeName == "C#";
-            var document = (includeProject || behavior != ResponseBehavior.Message) && isCSharp
-                ? selection.Snapshot.GetOpenDocumentInCurrentContextWithChanges() : null;
+            var document = selection.Snapshot.GetOpenDocumentInCurrentContextWithChanges();
             var pendingChange = behavior == ResponseBehavior.Message ? null
                 : new PendingEditorChange(docView, selection, Kind, generalOptions.FormatChangedText,
                     isCSharp, document?.Project.ParseOptions as CSharpParseOptions);
@@ -161,13 +160,9 @@ namespace AI_Studio
                 return;
             }
 
-            var messages = PromptBuilder.Initial(Kind, options.GetPreferences(), contentTypeName,
-                text, customization, fallback);
-
-            using IChatClient client = ChatClientFactory.Create(generalOptions);
-
-            var toolWindowGeneration = await PrepareToolWindowAsync(messages, pendingChange);
-
+            var project = document?.Project.FilePath;
+            var preferences = options.GetPreferences();
+            int? toolWindowGeneration = null;
             var cts = RequestCancellationManager.Begin();
             try
             {
@@ -183,12 +178,31 @@ namespace AI_Studio
                 }
                 cts.Token.ThrowIfCancellationRequested();
                 await TaskScheduler.Default;
-                // The tool window retains this message for follow-up questions.
                 if (diagnostic != null)
                 {
                     context = "Visual Studio diagnostic: " + diagnostic + "\n" + context;
                 }
-                PromptBuilder.AppendContext(messages[1], context);
+                var privacy = new RequestPrivacy(generalOptions.ApiKey);
+                var safeText = privacy.Mask(text);
+                if (safeText != text)
+                {
+                    pendingChange = null;
+                }
+                var messages = PromptBuilder.Initial(Kind, privacy.MaskPreferences(preferences), contentTypeName,
+                    safeText, privacy.Mask(customization), fallback.Select(privacy.Mask));
+                var safeContext = privacy.Mask(context);
+                PromptBuilder.AppendContext(messages[1], safeContext);
+
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cts.Token);
+                if (!RequestPreview.Confirm(messages, generalOptions, privacy.Count, project, safeText, safeContext))
+                {
+                    return;
+                }
+                cts.Token.ThrowIfCancellationRequested();
+                using IChatClient client = ChatClientFactory.Create(generalOptions);
+                toolWindowGeneration = await PrepareToolWindowAsync(messages, pendingChange);
+                await TaskScheduler.Default;
+                cts.Token.ThrowIfCancellationRequested();
                 var responseBuilder = new StringBuilder();
                 var wasCancelled = false;
 
@@ -233,15 +247,27 @@ namespace AI_Studio
             }
             catch (OperationCanceledException) when (cts.IsCancellationRequested)
             {
-                await ShowResponseInToolWindowAsync("_(stopped)_", conversationGeneration: toolWindowGeneration);
+                if (toolWindowGeneration.HasValue)
+                {
+                    await ShowResponseInToolWindowAsync("_(stopped)_", conversationGeneration: toolWindowGeneration);
+                }
                 await EndStatusOnceAsync();
                 await VS.StatusBar.ShowMessageAsync("AI Studio: Stopped");
             }
             catch (Exception ex)
             {
                 if (pendingChange != null)
+                {
                     pendingChange.Response = null;
-                await ShowResponseInToolWindowAsync("Request failed: " + ex.Message, conversationGeneration: toolWindowGeneration);
+                }
+                if (toolWindowGeneration.HasValue)
+                {
+                    await ShowResponseInToolWindowAsync("Request failed: " + ex.Message, conversationGeneration: toolWindowGeneration);
+                }
+                else
+                {
+                    await VS.MessageBox.ShowErrorAsync("AI Studio", "Could not prepare the request. Check the selected context and provider settings.");
+                }
             }
             finally
             {

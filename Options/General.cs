@@ -39,6 +39,12 @@ namespace AI_Studio
         public string ApiEndpoint { get; set; } = "https://api.openai.com/v1/";
 
         [Category("General")]
+        [DisplayName("Show Request Preview")]
+        [Description("Review commands, chat messages and regenerated requests before sending. Secret masking stays active when this is off.")]
+        [DefaultValue(false)]
+        public bool ShowRequestPreview { get; set; }
+
+        [Category("General")]
         [DisplayName("Format Changed Text")]
         [Description("Format text after change.")]
         [DefaultValue(true)]

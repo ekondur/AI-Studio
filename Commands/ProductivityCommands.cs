@@ -81,7 +81,7 @@ namespace AI_Studio
             return (view, $"{Path.GetFileName(path)}:{line + 1}:{column + 1} {code} {message}");
         }
 
-        internal static string SelectDiff(string file, PromptKind kind, string provider)
+        internal static string SelectDiff(string file, PromptKind kind, General options)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (string.IsNullOrWhiteSpace(file))
@@ -109,43 +109,94 @@ namespace AI_Studio
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontFamily = new System.Windows.Media.FontFamily("Consolas")
             };
             var load = new Button { Content = "Load diff" };
-            var send = new Button { Content = "Send displayed diff to " + provider, IsEnabled = false };
-            foreach (var control in new Control[] { scope, baseline, load,
-                new Label { Content = "Repository-wide diff from " + directory + ". Check for secrets before sending." }, send })
+            var action = options.ShowRequestPreview ? "Review request for " : "Send to ";
+            var send = new Button { Content = action + options.Provider, IsEnabled = false };
+            var files = new ListBox { MaxHeight = 164 };
+            var all = new CheckBox { Content = "Select all files", IsEnabled = false };
+            var stats = new Label();
+            foreach (var control in new Control[] { scope, baseline, load, all, files, stats, send })
             {
                 control.Margin = new Thickness(0, 3, 0, 3);
                 DockPanel.SetDock(control, Dock.Top);
                 panel.Children.Add(control);
             }
             panel.Children.Add(preview);
+            bool updating = false;
+            string selection = null;
             void Reset()
             {
                 baseline.IsEnabled = scope.SelectedIndex == (int)DiffScope.Branch;
+                files.Items.Clear();
+                all.IsChecked = false;
+                all.IsEnabled = false;
+                stats.Content = "Load changes, then select files to include. Nothing is sent yet.";
                 preview.Clear();
+                selection = null;
                 send.IsEnabled = false;
             }
+            void Refresh()
+            {
+                if (updating)
+                {
+                    return;
+                }
+                var selected = files.Items.Cast<CheckBox>().Where(box => box.IsChecked == true).ToList();
+                all.IsChecked = selected.Count == files.Items.Count;
+                selection = string.Concat(selected.Select(box => (string)box.Tag));
+                stats.Content = $"{selected.Count} of {files.Items.Count} files • {selection.Length:N0} / {GitDiff.SelectionLimit:N0} characters";
+                send.IsEnabled = selection.Length > 0 && selection.Length <= GitDiff.SelectionLimit;
+                preview.Text = selection.Length > GitDiff.SelectionLimit
+                    ? "Select fewer files to stay within the 48,000 character limit." : selection;
+            }
+            all.Click += (_, _) =>
+            {
+                updating = true;
+                foreach (CheckBox box in files.Items)
+                {
+                    box.IsChecked = all.IsChecked;
+                }
+                updating = false;
+                Refresh();
+            };
             scope.SelectionChanged += (_, _) => Reset();
             baseline.TextChanged += (_, _) => Reset();
             Reset();
             load.Click += (_, _) => _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
             {
+                Reset();
                 load.IsEnabled = scope.IsEnabled = baseline.IsEnabled = send.IsEnabled = false;
                 try
                 {
                     var selected = (DiffScope)scope.SelectedIndex;
                     var branch = baseline.Text.Trim();
-                    preview.Text = await Task.Run(() => GitDiff.ReadAsync(directory, selected, branch));
-                    send.IsEnabled = true;
+                    var diff = await Task.Run(() => GitDiff.ReadAsync(directory, selected, branch));
+                    var parts = GitDiff.SplitFiles(diff);
+                    foreach (var part in parts)
+                    {
+                        var header = part.Substring(0, part.IndexOf('\n')).TrimEnd();
+                        var box = new CheckBox
+                        {
+                            Content = header.Substring("diff --git ".Length),
+                            IsChecked = diff.Length <= GitDiff.SelectionLimit,
+                            Tag = part
+                        };
+                        box.Checked += (_, _) => Refresh();
+                        box.Unchecked += (_, _) => Refresh();
+                        files.Items.Add(box);
+                    }
+                    all.IsEnabled = true;
+                    Refresh();
                 }
                 catch (Exception ex) { preview.Text = ex.Message; }
                 finally
                 {
-                    load.IsEnabled = scope.IsEnabled = true;
+                    Reset();
+                load.IsEnabled = scope.IsEnabled = true;
                     baseline.IsEnabled = scope.SelectedIndex == (int)DiffScope.Branch;
                 }
             });
             send.Click += (_, _) => dialog.DialogResult = true;
-            return dialog.ShowModal() == true ? preview.Text : null;
+            return dialog.ShowModal() == true ? selection : null;
         }
     }
 }

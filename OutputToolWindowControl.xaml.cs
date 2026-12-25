@@ -47,6 +47,7 @@ namespace AI_Studio
             InitializeComponent();
             Loaded += OnLoaded;
             HistoryButton.Click += ShowHistory;
+            ExportButton.Click += ExportChat;
             ModelsButton.Click += (_, _) => _ = ThreadHelper.JoinableTaskFactory.RunAsync(ModelPicker.ShowAsync);
             NewChatButton.Click += (_, _) => _ = ThreadHelper.JoinableTaskFactory.RunAsync(ResetChatAsync);
             SendButton.Click += OnSendButtonClick;
@@ -99,7 +100,7 @@ namespace AI_Studio
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             ArchiveCurrent();
-            CancelActiveRequest();
+            CancelFollowUpRequest();
             var conversationGeneration = ++_conversationGeneration;
             _streamingCts = null;
             _isSending = false;
@@ -252,20 +253,9 @@ namespace AI_Studio
             var requestCts = new CancellationTokenSource();
             _isSending = true;
             _streamingCts = requestCts;
-            if (!regenerate)
-            {
-                PromptInput.Text = string.Empty;
-            }
             PromptInput.IsEnabled = false;
             SetStopButtonMode();
-
-            if (!regenerate)
-            {
-                _conversation.Add(new ChatMessage(ChatRole.User, userMessage));
-            }
-            _showLoadingBubble = true;
-            _streamingBubble = null;
-            RebuildPanel();
+            ExportButton.IsEnabled = false;
 
             var responseBuilder = new StringBuilder();
             var wasCancelled = false;
@@ -286,9 +276,34 @@ namespace AI_Studio
 
                 var options = await Commands.GetLiveInstanceAsync();
                 requestCts.Token.ThrowIfCancellationRequested();
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(requestCts.Token);
+                var privacy = new RequestPrivacy(generalOptions.ApiKey);
+                var preferences = privacy.MaskPreferences(options.GetPreferences());
+                var next = new ChatMessage(ChatRole.User, regenerate ? "" : privacy.Mask(userMessage));
                 var requestMessages = regenerate
-                    ? PromptBuilder.Regenerate(options.GetPreferences(), _commandContext, _conversation)
-                    : PromptBuilder.FollowUp(options.GetPreferences(), _commandContext, _conversation);
+                    ? PromptBuilder.Regenerate(preferences, _commandContext, _conversation)
+                    : PromptBuilder.FollowUp(preferences, _commandContext, _conversation.Concat(new[] { next }));
+                for (int i = 0; i < requestMessages.Count; i++)
+                {
+                    var message = requestMessages[i];
+                    if (message.Role == ChatRole.Assistant)
+                    {
+                        requestMessages[i] = new ChatMessage(message.Role, privacy.Mask(message.Text));
+                    }
+                }
+                if (!RequestPreview.Confirm(requestMessages, generalOptions, privacy.Count))
+                {
+                    return;
+                }
+                requestCts.Token.ThrowIfCancellationRequested();
+                if (!regenerate)
+                {
+                    PromptInput.Text = string.Empty;
+                    _conversation.Add(next);
+                }
+                _showLoadingBubble = true;
+                _streamingBubble = null;
+                RebuildPanel();
 
                 try
                 {
@@ -444,6 +459,7 @@ namespace AI_Studio
 
         private void RebuildPanel(string streamingMarkdown = null)
         {
+            ExportButton.IsEnabled = !_commandStreaming && !_isSending && _conversation.Count > 0;
             ConversationPanel.Children.Clear();
             _streamingBubble = null;
 
@@ -918,7 +934,7 @@ namespace AI_Studio
 
             var copyBtn = new Button
             {
-                Content = "Copy",
+                Content = "Copy code",
                 FontSize = 10,
                 Padding = new Thickness(6, 2, 6, 2),
                 Cursor = Cursors.Hand,
@@ -929,26 +945,33 @@ namespace AI_Studio
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 6, 6, 0),
-                Focusable = false,
+                IsEnabled = codeText.Length > 0,
             };
             copyBtn.Click += (s, e) =>
             {
                 _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
                 {
-                    Clipboard.SetText(codeText);
-                    copyBtn.Content = "Copied!";
+                    try
+                    {
+                        Clipboard.SetText(codeText);
+                        copyBtn.Content = "Copied!";
+                    }
+                    catch (System.Runtime.InteropServices.ExternalException)
+                    {
+                        copyBtn.Content = "Clipboard busy";
+                    }
                     await Task.Delay(1500);
-                    copyBtn.Content = "Copy";
+                    copyBtn.Content = "Copy code";
                 });
             };
 
-            var overlay = new Grid();
-            overlay.Children.Add(tb);
-            overlay.Children.Add(copyBtn);
+            var block = new StackPanel();
+            block.Children.Add(copyBtn);
+            block.Children.Add(tb);
 
             panel.Children.Add(new Border
             {
-                Child = overlay,
+                Child = block,
                 Background = new SolidColorBrush(codeBgColor),
                 CornerRadius = new CornerRadius(4),
                 Margin = new Thickness(0, 4, 0, 6),

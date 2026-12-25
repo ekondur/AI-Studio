@@ -18,6 +18,17 @@ The Git checks require Git on PATH and create an isolated temporary repository. 
 
 Chat tests cover bounded history, context copies, interrupted drafts and deletion. A fake HTTP handler checks discovery for all four providers without accessing a live account.
 
+## Request privacy and export checks
+
+The test executable checks Git patch boundaries, local size limits, masking, estimates, instruction files and Markdown export.
+
+- With fresh settings, verify **Show Request Preview** is off. Run a command, send a chat and regenerate. Verify no review dialog appears. Check masking with a synthetic value and a local provider. The Git file picker should still show **Send to**.
+- Enable **Show Request Preview** in General and repeat. Verify the dialog appears for all three paths and Cancel sends nothing.
+- Load two Git changes. Deselect one, verify the preview excludes its contents, then deselect both and verify review is disabled.
+- Use a synthetic password assignment in a selection and verify the full request hides the value. Cancel and verify no provider request was sent. Send the masked selection and verify editor replacement is disabled.
+- Put a short preference in .aistudio.md beside the project. Check and uncheck inclusion, verifying the full request and estimate change.
+- Cancel a follow-up and verify the draft remains. Copy one fenced block, then export the chat. Verify the file excludes the draft and hidden instructions.
+
 ## Productivity smoke checks in Visual Studio
 
 - Start a Refactor request, wait for the response and type a draft. Choose New chat and open the original in History. Verify that the draft returns without an editor apply action. Switch while a follow-up streams and check for stray responses.

@@ -41,7 +41,7 @@ namespace AI_Studio.Helpers
         internal string Validate(string response, CancellationToken token)
         {
             var code = EditorResponse.Extract(response);
-            if (code == null)
+            if (code == null || code.Contains(RequestPrivacy.Marker))
             {
                 return null;
             }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -11,7 +12,27 @@ namespace AI_Studio
 
     internal static class GitDiff
     {
-        internal const int Limit = 48000;
+        internal const int Limit = 1024 * 1024;
+        internal const int SelectionLimit = 48000;
+
+        internal static List<string> SplitFiles(string diff)
+        {
+            const string header = "diff --git ";
+            if (!diff.StartsWith(header, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("Expected a Git patch with file headers.");
+            }
+            var files = new List<string>();
+            int start = 0;
+            while (start < diff.Length)
+            {
+                int next = diff.IndexOf("\n" + header, start, StringComparison.Ordinal);
+                int end = next < 0 ? diff.Length : next + 1;
+                files.Add(diff.Substring(start, end - start));
+                start = end;
+            }
+            return files;
+        }
 
         internal static string FindGit()
         {
@@ -47,7 +68,7 @@ namespace AI_Studio
             };
             using var process = new Process
             {
-                StartInfo = new ProcessStartInfo(FindGit(), $"--no-pager diff --no-color --no-textconv --no-ext-diff {range} --")
+                StartInfo = new ProcessStartInfo(FindGit(), $"--no-pager diff --patch --no-relative --no-color --no-textconv --no-ext-diff {range} --")
                 {
                     WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
                     RedirectStandardOutput = true, RedirectStandardError = true,
@@ -98,7 +119,7 @@ namespace AI_Studio
             {
                 if (result.Length + count > Limit)
                 {
-                    throw new InvalidOperationException("Diff exceeds 48,000 characters. Stage a smaller change.");
+                    throw new InvalidOperationException("Local diff exceeds 1,048,576 characters. Stage a smaller change.");
                 }
                 result.Append(buffer, 0, count);
             }

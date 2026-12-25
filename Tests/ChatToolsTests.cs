@@ -8,6 +8,8 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
+namespace AI_Studio.Tests;
+
 internal static class ChatToolsTests
 {
     private static void Check(bool condition, string message)
@@ -24,9 +26,9 @@ internal static class ChatToolsTests
         internal string Payload { get; set; }
         internal HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            token.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
             Check(request.Method == HttpMethod.Get && request.Content == null, "Model discovery must send no chat content");
             Check(ExpectedHeader == null ? request.Headers.Authorization == null : request.Headers.Contains(ExpectedHeader),
                 "Provider authentication");
@@ -95,10 +97,10 @@ internal static class ChatToolsTests
             ModelCatalog.LoadAsync(AIProvider.OpenAI, root, "fixture", CancellationToken.None, client),
             "model list");
         await ExpectFailureAsync<ArgumentException>(() =>
-            ModelCatalog.LoadAsync(AIProvider.OpenAI, "http://example.invalid", "fixture", CancellationToken.None, client),
+            ModelCatalog.LoadAsync(AIProvider.OpenAI, new UriBuilder(Uri.UriSchemeHttp, "example.invalid").Uri.AbsoluteUri, "fixture", CancellationToken.None, client),
             "HTTPS");
         using var stopped = new CancellationTokenSource();
-        stopped.Cancel();
+        await stopped.CancelAsync();
         await ExpectFailureAsync<OperationCanceledException>(() =>
             ModelCatalog.LoadAsync(AIProvider.Ollama, local, null, stopped.Token, client), "");
         Console.WriteLine("PASS Four provider catalogs, request headers, invalid responses, insecure endpoints and cancellation");
